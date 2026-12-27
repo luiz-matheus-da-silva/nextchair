@@ -49,7 +49,7 @@ One shop, several professionals, one time zone. Customers talk to the assistant 
 | FR-33 | M | Cancel an appointment after confirmation. Cancelled records are kept. |
 | FR-34 | S | Block changes less than 2 hours before the start and tell the customer to call the shop. |
 | FR-35 | M | Reject bookings in the past. |
-| FR-36 | M | A customer holds at most 3 future appointments. |
+| FR-36 | M | A customer holds at most 3 future appointments, never overlapping. |
 
 ### Memory
 | ID | P | Requirement |
