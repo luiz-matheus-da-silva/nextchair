@@ -4,16 +4,12 @@ from uuid import uuid4
 
 import pytest
 
-from nextchair.domain.entities import (
-    Appointment,
-    AppointmentStatus,
-    Customer,
-    Service,
-    Weekday,
-    WorkingHours,
-)
+from nextchair.domain.appointment import Appointment, AppointmentStatus
+from nextchair.domain.catalog import Service
+from nextchair.domain.customer import Customer
 from nextchair.domain.errors import InvalidTransition, ValidationFailed
 from nextchair.domain.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
+from nextchair.domain.schedule import Weekday, WorkingHours
 from nextchair.domain.values import Money, TimeSlot
 
 NOON = datetime(2027, 1, 8, 12, 0, tzinfo=UTC)

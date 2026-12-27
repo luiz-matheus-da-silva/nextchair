@@ -12,6 +12,11 @@ def require_aware(moment: datetime) -> None:
         raise ValidationFailed("a date-time needs a time zone")
 
 
+def require_text(value: str, field: str) -> None:
+    if not value.strip():
+        raise ValidationFailed(f"{field} cannot be blank")
+
+
 @dataclass(frozen=True, slots=True)
 class Money:
     # Integer cents, because floats cannot represent most amounts exactly.
