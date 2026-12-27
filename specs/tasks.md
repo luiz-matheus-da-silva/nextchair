@@ -5,7 +5,7 @@ Each milestone ends with something that runs.
 ## M0 Foundation
 - [x] T01 Project with uv, Ruff, mypy, pytest (NFR-09)
 - [x] T02 Docker Compose, settings, `.env.example` (NFR-01, NFR-10)
-- [ ] T03 GitHub Actions pipeline (NFR-09)
+- [x] T03 GitHub Actions pipeline (NFR-09)
 
 ## M1 Domain, no AI
 - [ ] T10 Entities and injectable clock (NFR-08)
