@@ -1,5 +1,7 @@
 # NextChair
 
+[![CI](https://github.com/luiz-matheus-da-silva/nextchair/actions/workflows/ci.yml/badge.svg)](https://github.com/luiz-matheus-da-silva/nextchair/actions/workflows/ci.yml)
+
 A conversational booking assistant for barbershops and salons. It remembers each customer, so "Friday afternoon, the usual" is enough.
 
 **Status:** project setup. No features yet.
