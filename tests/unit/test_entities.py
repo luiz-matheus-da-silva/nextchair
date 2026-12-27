@@ -6,7 +6,7 @@ import pytest
 
 from nextchair.domain.entities.appointment import Appointment, AppointmentStatus
 from nextchair.domain.entities.catalog import Service
-from nextchair.domain.entities.customer import Customer
+from nextchair.domain.entities.customer import Customer, CustomerProfile
 from nextchair.domain.errors import InvalidTransition, ValidationFailed
 from nextchair.domain.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
 from nextchair.domain.schedule import Weekday, WorkingHours
@@ -120,3 +120,11 @@ def test_status_and_cancellation_time_must_agree(
 def test_version_starts_at_one() -> None:
     with pytest.raises(ValidationFailed):
         replace(appointment(), version=0)
+
+
+def test_profile_version_starts_at_one() -> None:
+    profile = CustomerProfile(customer_id=CustomerId(uuid4()), updated_at=NOON)
+
+    assert profile.version == 1
+    with pytest.raises(ValidationFailed):
+        replace(profile, version=0)

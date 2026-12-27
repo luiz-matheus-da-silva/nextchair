@@ -117,7 +117,7 @@ and no data changes.
 | NFR-08 | Testability: the clock and the model are injectable. |
 | NFR-09 | Quality: lint and type checks pass; at least 85% coverage of the domain layer. |
 | NFR-10 | Portability: one command starts the dependencies; runs on Windows and Linux. |
-| NFR-11 | Concurrency: a change based on an outdated copy of an appointment is rejected. |
+| NFR-11 | Concurrency: a change based on an outdated copy of an appointment or profile is rejected. |
 
 ## 6. Evaluation
 

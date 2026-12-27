@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
+from nextchair.domain.errors import ValidationFailed
 from nextchair.domain.ids import CustomerId, ProfessionalId, ServiceId
 from nextchair.domain.schedule import Weekday
 from nextchair.domain.values import require_aware, require_text
@@ -39,6 +40,10 @@ class CustomerProfile:
     preferred_days: frozenset[Weekday] = frozenset()
     preferred_time: TimeOfDay | None = None
     notes: str | None = None
+    # Two channels can edit the same profile, so an outdated change is rejected (NFR-11).
+    version: int = 1
 
     def __post_init__(self) -> None:
         require_aware(self.updated_at)
+        if self.version < 1:
+            raise ValidationFailed("a version starts at 1")

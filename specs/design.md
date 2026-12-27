@@ -71,7 +71,7 @@ The profile is a relational table, not a free-form store: its fields are known a
 ## 5. Data model
 
 - `customer(id, name, created_at)`
-- `customer_profile(customer_id, usual_service_id, preferred_professional_id, preferred_days, preferred_time, notes, updated_at)`
+- `customer_profile(customer_id, usual_service_id, preferred_professional_id, preferred_days, preferred_time, notes, version, updated_at)`
 - `service(id, name, duration_minutes, price_cents, currency, active)`
 - `professional(id, name, active)`
 - `professional_service(professional_id, service_id)`
