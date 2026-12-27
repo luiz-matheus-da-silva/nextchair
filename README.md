@@ -36,7 +36,9 @@ The full list is in the [constitution](specs/constitution.md).
 
 ## Development
 
-Requires [uv](https://docs.astral.sh/uv/).
+Requires [uv](https://docs.astral.sh/uv/) and Docker.
+
+Copy `.env.example` to `.env` and set a password, then start PostgreSQL with `docker compose up -d`.
 
 ```
 uv sync
