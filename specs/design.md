@@ -72,11 +72,17 @@ The profile is a relational table, not a free-form store: its fields are known a
 
 - `customer(id, name, created_at)`
 - `customer_profile(customer_id, usual_service_id, preferred_professional_id, preferred_days, preferred_time, notes, updated_at)`
-- `service(id, name, duration_minutes, price_cents, active)`
+- `service(id, name, duration_minutes, price_cents, currency, active)`
 - `professional(id, name, active)`
 - `professional_service(professional_id, service_id)`
 - `working_hours(professional_id, weekday, starts_at, ends_at)` with one row per period, so breaks are gaps
-- `appointment(id, customer_id, professional_id, service_id, period tstzrange, status, idempotency_key unique, created_at, cancelled_at)`
+- `appointment(id, customer_id, professional_id, service_id, period tstzrange, status, starts_at_local, timezone, version, idempotency_key unique, created_at, cancelled_at)`
+
+- IDs are UUIDs, so they cannot be guessed or counted.
+- `version` starts at 1 and grows with every change. An update names the version it read, and
+  fails if the row changed meanwhile (NFR-11). The HTTP API can expose it as an `ETag`.
+- `starts_at_local` and `timezone` record what the customer agreed to. `period` is derived from
+  them, and is recomputed if the time zone rules change.
 
 Overlap protection (requires the `btree_gist` extension):
 

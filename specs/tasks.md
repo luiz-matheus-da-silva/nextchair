@@ -8,7 +8,7 @@ Each milestone ends with something that runs.
 - [x] T03 GitHub Actions pipeline (NFR-09)
 
 ## M1 Domain, no AI
-- [ ] T10 Entities and injectable clock (NFR-08)
+- [x] T10 Entities and injectable clock (NFR-08, NFR-11)
 - [ ] T11 Slot calculation (FR-21, FR-22, FR-23, FR-24, FR-35; AC-04)
 - [ ] T12 Migrations, constraints, seed (FR-52)
 - [ ] T13 Book, list, reschedule, cancel (FR-30..34, FR-36, NFR-04; AC-01, AC-05)
