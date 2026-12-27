@@ -1,0 +1,33 @@
+# Example data. Edit it, then run: uv run nextchair seed seed/shop.toml
+# Names identify records: renaming one creates a new record. To retire one, set active = false.
+currency = "BRL"
+
+[[services]]
+name = "Haircut"
+duration_minutes = 30
+price_cents = 4500
+
+[[services]]
+name = "Beard trim"
+duration_minutes = 15
+price_cents = 2500
+
+[[services]]
+name = "Haircut and beard"
+duration_minutes = 45
+price_cents = 6500
+
+# Two periods on the same day leave a break between them.
+[[professionals]]
+name = "Sam"
+services = ["Haircut", "Beard trim", "Haircut and beard"]
+hours = [
+  { days = ["tuesday", "wednesday", "thursday", "friday"], from = "09:00", to = "12:00" },
+  { days = ["tuesday", "wednesday", "thursday", "friday"], from = "13:00", to = "18:00" },
+  { days = ["saturday"], from = "09:00", to = "14:00" },
+]
+
+[[professionals]]
+name = "Alex"
+services = ["Haircut"]
+hours = [{ days = ["monday", "wednesday", "friday"], from = "12:00", to = "20:00" }]

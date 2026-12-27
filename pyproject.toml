@@ -5,10 +5,16 @@ description = "Conversational booking assistant for barbershops and salons"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.20.1",
+    "psycopg[binary]>=3.3.11",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
     "tzdata>=2026.6",
 ]
+
+[project.scripts]
+nextchair = "nextchair.channels.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.14,<0.15"]
@@ -46,4 +52,5 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
+    "testcontainers[postgres]>=4.16.0",
 ]

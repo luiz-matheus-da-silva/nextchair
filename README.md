@@ -40,7 +40,14 @@ The full list is in the [constitution](specs/constitution.md).
 
 Requires [uv](https://docs.astral.sh/uv/) and Docker.
 
-Copy `.env.example` to `.env` and set a password, then start PostgreSQL with `docker compose up -d`.
+Copy `.env.example` to `.env` and set a password, then start PostgreSQL with `docker compose up -d`. Create the tables and load the example shop:
+
+```
+uv run nextchair migrate
+uv run nextchair seed seed/shop.toml
+```
+
+The integration tests start their own PostgreSQL, so they need Docker running.
 
 ```
 uv sync
