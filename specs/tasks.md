@@ -22,7 +22,7 @@ Each milestone ends with something that runs.
 
 ## M3 Memory
 - [ ] T30 Checkpointer (FR-40)
-- [ ] T31 Profile and "the usual" (FR-41, FR-42, FR-43; AC-03)
+- [ ] T31 Profile and "the usual" (FR-41, FR-42, FR-43, FR-46; AC-03)
 - [ ] T32 Summarization (FR-44; AC-07)
 - [ ] T33 Data deletion (FR-45)
 

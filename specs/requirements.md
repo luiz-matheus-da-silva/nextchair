@@ -60,6 +60,7 @@ One shop, several professionals, one time zone. Customers talk to the assistant 
 | FR-43 | M | Let the customer view, correct and remove profile facts. |
 | FR-44 | M | Summarize long conversations without losing the pending booking or any profile fact. |
 | FR-45 | S | Delete all of a customer's data on request, after confirmation. |
+| FR-46 | S | When the conversation suggests a lasting preference, ask before saving it to the profile. |
 
 ### Channels and administration
 | ID | P | Requirement |
