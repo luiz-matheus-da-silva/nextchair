@@ -2,12 +2,13 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from nextchair.domain.availability import SlotSearch, TimeWindow, find_slots, shop_today
 from nextchair.domain.entities.appointment import Appointment
 from nextchair.domain.entities.catalog import Professional, Service
-from nextchair.domain.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
-from nextchair.domain.schedule import Weekday, WorkingHours
-from nextchair.domain.values import Money, TimeSlot
+from nextchair.domain.rules.availability import SlotSearch, TimeWindow, find_slots, shop_today
+from nextchair.domain.value_objects.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
+from nextchair.domain.value_objects.money import Money
+from nextchair.domain.value_objects.schedule import Weekday, WorkingHours
+from nextchair.domain.value_objects.time_slot import TimeSlot
 
 ZONE = ZoneInfo("America/Sao_Paulo")
 FRIDAY = date(2027, 1, 8)

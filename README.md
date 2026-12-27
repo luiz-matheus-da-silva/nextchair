@@ -61,11 +61,11 @@ uv run pytest --cov
 
 ```
 src/nextchair/
-  domain/     # pure rules, no I/O
-  services/   # use cases and ports
-  data/       # repositories and migrations
+  domain/     # entities/, value_objects/, rules/
+  services/   # ports/, use cases
+  data/       # repositories/, migrations/
   agent/      # graph, nodes, prompts, tools
-  channels/   # cli, api
+  channels/   # cli/, api/
 web/          # Angular web chat
 tests/        # unit and integration
 evals/        # conversation evaluation

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from fakes import FixedClock
-from nextchair.services.clock import Clock, SystemClock
+from nextchair.services.ports.clock import Clock, SystemClock
 
 
 def test_system_clock_is_aware_utc() -> None:

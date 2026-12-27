@@ -4,8 +4,8 @@ from sqlalchemy import create_engine
 
 from nextchair.config import Settings
 from nextchair.data import migrate
-from nextchair.data.catalog_repository import SqlCatalogWriter
-from nextchair.services.catalog import CatalogWriter
+from nextchair.data.repositories.catalog import SqlCatalogWriter
+from nextchair.services.ports.catalog import CatalogWriter
 
 
 def upgrade_database(settings: Settings) -> None:

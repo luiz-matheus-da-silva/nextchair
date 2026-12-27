@@ -5,8 +5,9 @@ from datetime import datetime
 from enum import StrEnum
 
 from nextchair.domain.errors import InvalidTransition, ValidationFailed
-from nextchair.domain.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
-from nextchair.domain.values import TimeSlot, require_aware, require_text
+from nextchair.domain.validation import require_aware, require_text
+from nextchair.domain.value_objects.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
+from nextchair.domain.value_objects.time_slot import TimeSlot
 
 
 class AppointmentStatus(StrEnum):

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from nextchair.channels.seed_file import read_catalog
+from nextchair.channels.cli.seed_file import read_catalog
 from nextchair.domain.errors import ValidationFailed
 
 

@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from nextchair import bootstrap
-from nextchair.channels.seed_file import read_catalog
+from nextchair.channels.cli.seed_file import read_catalog
 from nextchair.config import Settings
 
 

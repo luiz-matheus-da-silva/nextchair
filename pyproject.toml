@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-nextchair = "nextchair.channels.cli:main"
+nextchair = "nextchair.channels.cli.main:main"
 
 [build-system]
 requires = ["uv_build>=0.14,<0.15"]

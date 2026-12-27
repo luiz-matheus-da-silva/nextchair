@@ -5,7 +5,7 @@ from datetime import time
 from enum import IntEnum
 
 from nextchair.domain.errors import ValidationFailed
-from nextchair.domain.ids import ProfessionalId
+from nextchair.domain.value_objects.ids import ProfessionalId
 
 
 class Weekday(IntEnum):

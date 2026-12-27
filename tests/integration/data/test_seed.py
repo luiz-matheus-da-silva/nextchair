@@ -3,11 +3,11 @@ from pathlib import Path
 
 from sqlalchemy import Engine, text
 
-from nextchair.channels.seed_file import read_catalog
-from nextchair.data.catalog_repository import SqlCatalogWriter
-from nextchair.domain.values import Money
+from nextchair.channels.cli.seed_file import read_catalog
+from nextchair.data.repositories.catalog import SqlCatalogWriter
+from nextchair.domain.value_objects.money import Money
 
-SEED = Path(__file__).parents[2] / "seed" / "shop.toml"
+SEED = Path(__file__).parents[3] / "seed" / "shop.toml"
 
 
 def count(engine: Engine, table: str) -> int:

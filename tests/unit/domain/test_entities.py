@@ -8,9 +8,10 @@ from nextchair.domain.entities.appointment import Appointment, AppointmentStatus
 from nextchair.domain.entities.catalog import Service
 from nextchair.domain.entities.customer import Customer, CustomerProfile
 from nextchair.domain.errors import InvalidTransition, ValidationFailed
-from nextchair.domain.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
-from nextchair.domain.schedule import Weekday, WorkingHours
-from nextchair.domain.values import Money, TimeSlot
+from nextchair.domain.value_objects.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
+from nextchair.domain.value_objects.money import Money
+from nextchair.domain.value_objects.schedule import Weekday, WorkingHours
+from nextchair.domain.value_objects.time_slot import TimeSlot
 
 NOON = datetime(2027, 1, 8, 12, 0, tzinfo=UTC)
 HALF_HOUR = timedelta(minutes=30)

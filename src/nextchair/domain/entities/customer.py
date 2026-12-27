@@ -5,9 +5,9 @@ from datetime import datetime
 from enum import StrEnum
 
 from nextchair.domain.errors import ValidationFailed
-from nextchair.domain.ids import CustomerId, ProfessionalId, ServiceId
-from nextchair.domain.schedule import Weekday
-from nextchair.domain.values import require_aware, require_text
+from nextchair.domain.validation import require_aware, require_text
+from nextchair.domain.value_objects.ids import CustomerId, ProfessionalId, ServiceId
+from nextchair.domain.value_objects.schedule import Weekday
 
 
 class TimeOfDay(StrEnum):

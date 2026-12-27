@@ -8,9 +8,10 @@ from zoneinfo import ZoneInfo
 from nextchair.domain.entities.appointment import Appointment, AppointmentStatus
 from nextchair.domain.entities.catalog import Professional, Service
 from nextchair.domain.errors import ValidationFailed
-from nextchair.domain.ids import ProfessionalId
-from nextchair.domain.schedule import WorkingHours
-from nextchair.domain.values import TimeSlot, require_aware
+from nextchair.domain.validation import require_aware
+from nextchair.domain.value_objects.ids import ProfessionalId
+from nextchair.domain.value_objects.schedule import WorkingHours
+from nextchair.domain.value_objects.time_slot import TimeSlot
 
 SLOT_STEP = timedelta(minutes=15)
 MAX_OFFERS = 3  # FR-22

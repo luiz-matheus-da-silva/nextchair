@@ -6,7 +6,7 @@ from sqlalchemy import Connection, Engine, Table, delete, insert
 from sqlalchemy.dialects.postgresql import insert as upsert_into
 
 from nextchair.data.tables import professional, professional_service, service, working_hours
-from nextchair.services.catalog import Catalog
+from nextchair.services.ports.catalog import Catalog
 
 
 def _upsert(connection: Connection, table: Table, row: dict[str, Any]) -> None:

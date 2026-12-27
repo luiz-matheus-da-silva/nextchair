@@ -3,8 +3,9 @@
 from dataclasses import dataclass
 
 from nextchair.domain.errors import ValidationFailed
-from nextchair.domain.ids import ProfessionalId, ServiceId
-from nextchair.domain.values import Money, require_text
+from nextchair.domain.validation import require_text
+from nextchair.domain.value_objects.ids import ProfessionalId, ServiceId
+from nextchair.domain.value_objects.money import Money
 
 
 @dataclass(frozen=True, slots=True)

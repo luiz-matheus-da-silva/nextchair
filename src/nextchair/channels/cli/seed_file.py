@@ -7,10 +7,10 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from nextchair.domain.entities.catalog import Professional, Service
 from nextchair.domain.errors import ValidationFailed
-from nextchair.domain.ids import ProfessionalId, ServiceId
-from nextchair.domain.schedule import Weekday, WorkingHours
-from nextchair.domain.values import Money
-from nextchair.services.catalog import Catalog
+from nextchair.domain.value_objects.ids import ProfessionalId, ServiceId
+from nextchair.domain.value_objects.money import Money
+from nextchair.domain.value_objects.schedule import Weekday, WorkingHours
+from nextchair.services.ports.catalog import Catalog
 
 
 def _stable_id(kind: str, name: str) -> UUID:

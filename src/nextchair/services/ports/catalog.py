@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from nextchair.domain.entities.catalog import Professional, Service
-from nextchair.domain.schedule import WorkingHours
+from nextchair.domain.value_objects.schedule import WorkingHours
 
 
 @dataclass(frozen=True, slots=True)

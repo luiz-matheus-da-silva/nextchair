@@ -24,11 +24,16 @@ Exact versions are pinned by `uv.lock` when the project is created.
 
 ```
 src/nextchair/
-  domain/       # pure rules, no I/O: entities/, value objects, slot calculation
-  services/     # use cases (book, cancel, reschedule) and their ports
-  data/         # repositories, unit of work, migrations
+  domain/       # pure rules, no I/O
+    entities/       # objects with an ID
+    value_objects/  # immutable values and IDs
+    rules/          # calculations over several objects
+  services/     # application layer
+    ports/          # interfaces the use cases need
+    use_cases/      # book, cancel, reschedule (from T13)
+  data/         # repositories/, migrations/
   agent/        # graph, nodes, prompts, tools, model port and client
-  channels/     # cli, api
+  channels/     # cli/, api/
   bootstrap.py  # composition root: builds objects and injects them
   config.py
 web/            # Angular web chat
@@ -191,6 +196,11 @@ web/src/app/
 | Dependency inversion | `services` and `agent` depend on ports, never on concrete classes |
 
 SOLID does not mean an interface for every class: add a port where there is I/O or a second implementation.
+
+### Folders
+
+Group files in folders by role, so they are easy to find. Tests mirror the source folders.
+Create a folder when it gets its first file.
 
 ### Comments
 
