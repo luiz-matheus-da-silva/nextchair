@@ -102,6 +102,10 @@ def upgrade() -> None:
         )
     """)
 
+    # The exclusion indexes hold booked rows only. A customer's full history, needed to
+    # erase it (FR-45), would otherwise scan the whole table.
+    op.execute("CREATE INDEX appointment_customer_id ON appointment (customer_id)")
+
 
 def downgrade() -> None:
     for table in TABLES:
