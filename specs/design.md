@@ -24,7 +24,7 @@ Exact versions are pinned by `uv.lock` when the project is created.
 
 ```
 src/nextchair/
-  domain/       # pure rules: slots, policies, entities. No I/O.
+  domain/       # pure rules, no I/O: entities/, value objects, slot calculation
   services/     # use cases (book, cancel, reschedule) and their ports
   data/         # repositories, unit of work, migrations
   agent/        # graph, nodes, prompts, tools, model port and client

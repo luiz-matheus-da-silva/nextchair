@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from nextchair.domain.appointment import Appointment, AppointmentStatus
-from nextchair.domain.catalog import Professional, Service
+from nextchair.domain.entities.appointment import Appointment, AppointmentStatus
+from nextchair.domain.entities.catalog import Professional, Service
 from nextchair.domain.errors import ValidationFailed
 from nextchair.domain.ids import ProfessionalId
 from nextchair.domain.schedule import WorkingHours

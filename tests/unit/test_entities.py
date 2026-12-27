@@ -4,9 +4,9 @@ from uuid import uuid4
 
 import pytest
 
-from nextchair.domain.appointment import Appointment, AppointmentStatus
-from nextchair.domain.catalog import Service
-from nextchair.domain.customer import Customer
+from nextchair.domain.entities.appointment import Appointment, AppointmentStatus
+from nextchair.domain.entities.catalog import Service
+from nextchair.domain.entities.customer import Customer
 from nextchair.domain.errors import InvalidTransition, ValidationFailed
 from nextchair.domain.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
 from nextchair.domain.schedule import Weekday, WorkingHours

@@ -2,9 +2,9 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from nextchair.domain.appointment import Appointment
 from nextchair.domain.availability import SlotSearch, TimeWindow, find_slots, shop_today
-from nextchair.domain.catalog import Professional, Service
+from nextchair.domain.entities.appointment import Appointment
+from nextchair.domain.entities.catalog import Professional, Service
 from nextchair.domain.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
 from nextchair.domain.schedule import Weekday, WorkingHours
 from nextchair.domain.values import Money, TimeSlot
