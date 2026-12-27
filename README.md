@@ -39,6 +39,7 @@ The full list is in the [constitution](specs/constitution.md).
 ```
 src/nextchair/
   domain/     # pure rules, no I/O
+  services/   # use cases and ports
   data/       # repositories and migrations
   agent/      # graph, nodes, prompts, tools
   channels/   # cli, api

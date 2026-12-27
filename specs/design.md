@@ -24,17 +24,21 @@ Exact versions are pinned by `uv.lock` when the project is created.
 
 ```
 src/nextchair/
-  domain/     # pure rules: slots, policies, entities. No I/O.
-  data/       # repositories and migrations
-  agent/      # graph, nodes, prompts, tools
-  channels/   # cli, api
+  domain/       # pure rules: slots, policies, entities. No I/O.
+  services/     # use cases (book, cancel, reschedule) and their ports
+  data/         # repositories, unit of work, migrations
+  agent/        # graph, nodes, prompts, tools, model port and client
+  channels/     # cli, api
+  bootstrap.py  # composition root: builds objects and injects them
   config.py
-web/          # Angular web chat
-tests/        # unit, integration
-evals/        # conversation dataset and runner
+web/            # Angular web chat
+tests/          # unit, integration
+evals/          # conversation dataset and runner
 ```
 
-Dependencies point inward: `channels -> agent -> domain`. `data` implements interfaces used by `agent`.
+The back end uses **ports and adapters** (hexagonal) with a pure core.
+Dependencies point inward: `channels -> agent -> services -> domain`.
+`data` implements the ports defined in `services`. Only `bootstrap.py` knows the concrete classes.
 `web` talks to the back end only through the HTTP API and holds no business rules.
 In development the Angular server proxies to the API; otherwise FastAPI serves the built files, so both share one origin.
 
@@ -84,6 +88,8 @@ ALTER TABLE appointment ADD CONSTRAINT no_customer_overlap
 ```
 
 Times are stored as `timestamptz` and converted to the shop's zone only at the edges.
+
+The limit of 3 future appointments (FR-36) is checked in the booking transaction, with the customer row locked.
 
 ## 6. Identity limitation
 
@@ -140,3 +146,47 @@ White text is used on `--pole`, `--pole-dark` and `--danger`.
 | Page title | 25 / 32 px | 700 |
 
 Sizes are written in `rem`. Times and prices use `font-variant-numeric: tabular-nums`.
+
+## 9. Design patterns and code rules
+
+### Back-end patterns
+
+| Pattern | Where | Purpose |
+|---|---|---|
+| Ports and adapters | `services` (`Protocol`), `data` | rules do not depend on the database |
+| Repository | `data` | keeps SQL in one place |
+| Unit of Work | `data` | one transaction, so reschedule is atomic (FR-32) |
+| Constructor injection | `bootstrap.py` | replaceable clock and model (NFR-08) |
+| State graph | `agent` | explicit conversation flow |
+
+### Front-end architecture
+
+Feature-based, with smart and presentational components.
+
+```
+web/src/app/
+  core/            # API client, interceptors, error handling
+  shared/ui/       # presentational components: button, message, card
+  features/chat/   # chat page, chat store (signals), models
+```
+
+- Standalone components with `OnPush` change detection.
+- Presentational components only use inputs and outputs.
+- Only the chat store calls the API client; components read signals from the store.
+
+### SOLID
+
+| Principle | Rule here |
+|---|---|
+| Single responsibility | one use case, node or component does one job |
+| Open/closed | a new channel or model is a new adapter; rules stay unchanged |
+| Liskov substitution | fakes used in tests behave like the real implementations |
+| Interface segregation | small ports, one per need |
+| Dependency inversion | `services` and `agent` depend on ports, never on concrete classes |
+
+SOLID does not mean an interface for every class: add a port where there is I/O or a second implementation.
+
+### Comments
+
+Comment **why**, not what: business rules (with the requirement ID), non-obvious decisions and
+workarounds. Public ports and use cases have a short docstring. No commented-out code.

@@ -49,6 +49,7 @@ One shop, several professionals, one time zone. Customers talk to the assistant 
 | FR-33 | M | Cancel an appointment after confirmation. Cancelled records are kept. |
 | FR-34 | S | Block changes less than 2 hours before the start and tell the customer to call the shop. |
 | FR-35 | M | Reject bookings in the past. |
+| FR-36 | M | A customer holds at most 3 future appointments. |
 
 ### Memory
 | ID | P | Requirement |
@@ -126,7 +127,6 @@ slot extraction accuracy and writes without confirmation (target: zero). Results
 
 | Question | Default |
 |---|---|
-| Can a customer hold several future appointments? | Yes, up to 3, never overlapping. |
 | Slot granularity? | 15 minutes. |
 | Shop time zone? | `America/Sao_Paulo`, configurable. |
 | "Any professional" requested? | Pick the earliest free one. |
