@@ -60,6 +60,7 @@ def find_slots(
     zone: ZoneInfo,
     professional_id: ProfessionalId | None = None,
     window: TimeWindow | None = None,
+    customer_busy: Iterable[TimeSlot] = (),
 ) -> SlotSearch:
     """Return up to three slots on the requested day, or else the closest alternatives."""
     today = shop_today(now, zone)
@@ -79,6 +80,7 @@ def find_slots(
     hours = tuple(working_hours)
     busy = tuple(a for a in appointments if a.status is AppointmentStatus.BOOKED)
     duration = timedelta(minutes=service.duration_minutes)
+    mine = tuple(customer_busy)
 
     def free_on(on: date) -> list[Offer]:
         # One offer per start time. The first professional by name wins a tie.
@@ -88,7 +90,8 @@ def find_slots(
             for period in _candidates(person.id, hours, on, zone, duration):
                 if period.start <= now:  # FR-35
                     continue
-                if any(period.overlaps(other) for other in taken):
+                # A customer cannot sit in two chairs at once (FR-36).
+                if any(period.overlaps(other) for other in (*taken, *mine)):
                     continue
                 by_start.setdefault(period.start, Offer(person.id, period))
         return [by_start[start] for start in sorted(by_start)]

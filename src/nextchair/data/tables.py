@@ -1,6 +1,18 @@
 """Table descriptions used by queries. The migrations define the real schema."""
 
-from sqlalchemy import Boolean, Column, Integer, MetaData, SmallInteger, Table, Text, Time, Uuid
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Integer,
+    MetaData,
+    SmallInteger,
+    Table,
+    Text,
+    Time,
+    Uuid,
+)
+from sqlalchemy.dialects.postgresql import TSTZRANGE
 
 metadata = MetaData()
 
@@ -37,4 +49,23 @@ working_hours = Table(
     Column("weekday", SmallInteger, primary_key=True),
     Column("starts_at", Time, primary_key=True),
     Column("ends_at", Time),
+)
+
+customer = Table("customer", metadata, Column("id", Uuid, primary_key=True))
+
+appointment = Table(
+    "appointment",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("customer_id", Uuid),
+    Column("professional_id", Uuid),
+    Column("service_id", Uuid),
+    Column("period", TSTZRANGE),
+    Column("status", Text),
+    Column("starts_at_local", DateTime),
+    Column("timezone", Text),
+    Column("version", Integer),
+    Column("idempotency_key", Text),
+    Column("created_at", DateTime(timezone=True)),
+    Column("cancelled_at", DateTime(timezone=True)),
 )

@@ -2,10 +2,14 @@
 
 from typing import Any
 
-from sqlalchemy import Connection, Engine, Table, delete, insert
+from sqlalchemy import Connection, Engine, Table, delete, insert, select
 from sqlalchemy.dialects.postgresql import insert as upsert_into
 
 from nextchair.data.tables import professional, professional_service, service, working_hours
+from nextchair.domain.entities.catalog import Professional, Service
+from nextchair.domain.value_objects.ids import ProfessionalId, ServiceId
+from nextchair.domain.value_objects.money import Money
+from nextchair.domain.value_objects.schedule import Weekday, WorkingHours
 from nextchair.services.ports.catalog import Catalog
 
 
@@ -57,3 +61,38 @@ class SqlCatalogWriter:
                         ends_at=hours.ends_at,
                     )
                 )
+
+
+class SqlCatalogReader:
+    def __init__(self, connection: Connection) -> None:
+        self._connection = connection
+
+    def load(self) -> Catalog:
+        query = self._connection.execute
+        services = tuple(
+            Service(
+                ServiceId(row.id),
+                row.name,
+                row.duration_minutes,
+                Money(row.price_cents, row.currency),
+                row.active,
+            )
+            for row in query(select(service))
+        )
+        skills: dict[ProfessionalId, set[ServiceId]] = {}
+        for row in query(select(professional_service)):
+            skills.setdefault(row.professional_id, set()).add(row.service_id)
+        professionals = tuple(
+            Professional(
+                ProfessionalId(row.id),
+                row.name,
+                frozenset(skills.get(row.id, ())),
+                row.active,
+            )
+            for row in query(select(professional))
+        )
+        hours = tuple(
+            WorkingHours(row.professional_id, Weekday(row.weekday), row.starts_at, row.ends_at)
+            for row in query(select(working_hours))
+        )
+        return Catalog(services, professionals, hours)

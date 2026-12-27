@@ -129,3 +129,11 @@ def test_profile_version_starts_at_one() -> None:
     assert profile.version == 1
     with pytest.raises(ValidationFailed):
         replace(profile, version=0)
+
+
+def test_entities_are_equal_when_their_ids_are_equal() -> None:
+    original = appointment()
+
+    assert original.cancel(at=NOON) == original
+    assert hash(original.cancel(at=NOON)) == hash(original)
+    assert appointment() != original

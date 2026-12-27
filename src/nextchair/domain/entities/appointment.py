@@ -1,9 +1,11 @@
 """A booking and the changes its state allows."""
 
+from collections.abc import Hashable
 from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 
+from nextchair.domain.entities.entity import Entity
 from nextchair.domain.errors import InvalidTransition, ValidationFailed
 from nextchair.domain.validation import require_aware, require_text
 from nextchair.domain.value_objects.ids import AppointmentId, CustomerId, ProfessionalId, ServiceId
@@ -15,8 +17,12 @@ class AppointmentStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Appointment:
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class Appointment(Entity):
+    @property
+    def identity(self) -> Hashable:
+        return self.id
+
     id: AppointmentId
     customer_id: CustomerId
     professional_id: ProfessionalId

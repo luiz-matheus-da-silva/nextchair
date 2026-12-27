@@ -4,7 +4,7 @@
 
 A conversational booking assistant for barbershops and salons. It remembers each customer, so "Friday afternoon, the usual" is enough.
 
-**Status:** project setup. No features yet.
+**Status:** booking rules done (M0 and M1). No chat yet.
 
 ## What it will do
 

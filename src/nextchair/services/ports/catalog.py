@@ -18,3 +18,7 @@ class CatalogWriter(Protocol):
     def save(self, catalog: Catalog) -> None:
         """Insert or update everything in one transaction. Safe to repeat."""
         ...
+
+
+class CatalogReader(Protocol):
+    def load(self) -> Catalog: ...

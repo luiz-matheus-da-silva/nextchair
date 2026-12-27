@@ -1,9 +1,11 @@
 """The customer and their long-term preferences."""
 
+from collections.abc import Hashable
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
+from nextchair.domain.entities.entity import Entity
 from nextchair.domain.errors import ValidationFailed
 from nextchair.domain.validation import require_aware, require_text
 from nextchair.domain.value_objects.ids import CustomerId, ProfessionalId, ServiceId
@@ -16,8 +18,12 @@ class TimeOfDay(StrEnum):
     EVENING = "evening"
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Customer:
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class Customer(Entity):
+    @property
+    def identity(self) -> Hashable:
+        return self.id
+
     id: CustomerId
     created_at: datetime
     # None means "not asked yet": the name is required only for the first booking (FR-02).
@@ -29,9 +35,13 @@ class Customer:
             require_text(self.name, "name")
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class CustomerProfile:
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class CustomerProfile(Entity):
     """Long-term preferences (FR-41). None or empty means the customer has not said."""
+
+    @property
+    def identity(self) -> Hashable:
+        return self.customer_id
 
     customer_id: CustomerId
     updated_at: datetime
