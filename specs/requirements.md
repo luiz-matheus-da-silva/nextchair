@@ -132,3 +132,5 @@ slot extraction accuracy and writes without confirmation (target: zero). Results
 | Shop time zone? | `America/Sao_Paulo`, configurable. |
 | "Any professional" requested? | Pick the earliest free one. |
 | How long is an offered slot held? | Not held; checked again on confirmation. |
+| How far to search for alternatives? | 14 days after the requested date. |
+| What is the "closest" alternative? | The smallest distance in time from the requested day and time. |
