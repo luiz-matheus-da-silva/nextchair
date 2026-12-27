@@ -2,7 +2,7 @@
 
 A conversational booking assistant for barbershops and salons. It remembers each customer, so "Friday afternoon, the usual" is enough.
 
-**Status:** specification. No code yet, so there is nothing to install or run.
+**Status:** project setup. No features yet.
 
 ## What it will do
 
@@ -33,6 +33,18 @@ The full list is in the [constitution](specs/constitution.md).
 | Web chat | Angular, TypeScript |
 | Tests and quality | pytest, Testcontainers, Ruff, mypy |
 | Local run and CI | Docker Compose, GitHub Actions |
+
+## Development
+
+Requires [uv](https://docs.astral.sh/uv/).
+
+```
+uv sync
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run pytest --cov
+```
 
 ## Planned structure
 
