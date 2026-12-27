@@ -4,7 +4,7 @@
 
 A conversational booking assistant for barbershops and salons. It remembers each customer, so "Friday afternoon, the usual" is enough.
 
-**Status:** booking rules done (M0 and M1). No chat yet.
+**Status:** booking rules and model client done. No chat yet.
 
 ## What it will do
 
@@ -30,7 +30,7 @@ The full list is in the [constitution](specs/constitution.md).
 | Concern | Choice |
 |---|---|
 | Back end | Python 3.12, uv, FastAPI |
-| Agent | LangGraph, LangChain, models through OpenRouter |
+| Agent | LangGraph, LangChain, models through OpenRouter or Ollama |
 | Database | PostgreSQL 17, SQLAlchemy 2, Alembic |
 | Web chat | Angular, TypeScript |
 | Tests and quality | pytest, Testcontainers, Ruff, mypy |

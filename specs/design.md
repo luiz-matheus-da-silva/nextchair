@@ -7,7 +7,7 @@
 | Language | Python 3.12 | Mature support across the libraries below |
 | Packaging | uv | Fast, reproducible lock file |
 | Agent flow | LangGraph | Explicit graph, checkpoints, interrupts |
-| LLM access | LangChain + `langchain-openai` with OpenRouter | Swap models by configuration |
+| LLM access | LangChain + `langchain-openrouter` and `langchain-ollama` | Cloud or local models, chosen by configuration |
 | Schemas | Pydantic v2 | Structured output and validation |
 | Database | PostgreSQL 17 | Exclusion constraints prevent overlaps |
 | Data access | SQLAlchemy 2, psycopg 3, Alembic | Typed queries and versioned migrations |
