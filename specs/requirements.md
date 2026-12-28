@@ -55,6 +55,7 @@ One shop, several professionals, one time zone. Customers talk to the assistant 
 | ID | P | Requirement |
 |---|---|---|
 | FR-40 | M | Keep conversation history per thread, surviving restarts. |
+| FR-47 | M | An unfinished request or confirmation expires after 30 minutes without a message. The assistant says so and writes nothing. |
 | FR-41 | M | Keep a long-term profile per customer: name, usual service, preferred professional, preferred days and times, notes. |
 | FR-42 | M | Understand "the usual" from the profile and state what it means before booking. |
 | FR-43 | M | Let the customer view, correct and remove profile facts. |
@@ -105,6 +106,10 @@ When asked for a service the shop does not offer, then the assistant says so and
 **AC-09 Model failure** (NFR-03)
 Given the model times out or returns invalid output, then the customer gets a clear retry message
 and no data changes.
+
+**AC-10 Resume after restart** (FR-40, FR-47)
+Given a pending confirmation and a restart, when the customer answers "yes" within 30 minutes,
+then the change is written once. After 30 minutes, nothing is written.
 
 ## 5. Non-functional requirements
 

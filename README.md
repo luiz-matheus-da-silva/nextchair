@@ -4,7 +4,7 @@
 
 A conversational booking assistant for barbershops and salons. It remembers each customer, so "Friday afternoon, the usual" is enough.
 
-**Status:** booking, questions, listing, rescheduling and cancelling work in the terminal chat, with both models. Memory between sessions is next.
+**Status:** booking, questions, listing, rescheduling and cancelling work in the terminal chat, with both models. Conversations survive restarts. The customer profile is next.
 
 ## What it will do
 
@@ -55,7 +55,7 @@ uv run nextchair chat                          # as a new customer
 uv run nextchair chat --customer <customer ID>  # as a known one; demo prints the IDs
 ```
 
-Appointments are stored in the database. The conversation itself is forgotten when you exit.
+Appointments and the conversation are stored in the database, so `--customer` continues where you left off. An unfinished request expires after 30 minutes. Run `migrate` again after updating.
 
 The integration tests start their own PostgreSQL, so they need Docker running.
 

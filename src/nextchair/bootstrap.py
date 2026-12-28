@@ -1,8 +1,10 @@
 """Composition root: the only module that chooses concrete classes."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from zoneinfo import ZoneInfo
 
-from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from sqlalchemy import Engine, create_engine
 
 from nextchair.agent.conversation import Conversation
@@ -23,6 +25,7 @@ from nextchair.agent.ports.model import ModelClient
 from nextchair.channels.cli.demo import DemoLoader
 from nextchair.config import Settings
 from nextchair.data import migrate
+from nextchair.data.checkpoints import create_checkpoint_tables, open_checkpointer
 from nextchair.data.repositories.catalog import SqlCatalogWriter
 from nextchair.data.unit_of_work import SqlUnitOfWork
 from nextchair.services.ports.catalog import CatalogWriter
@@ -36,7 +39,9 @@ from nextchair.services.use_cases.reschedule import RescheduleAppointment
 
 
 def upgrade_database(settings: Settings) -> None:
-    migrate.upgrade(settings.database_url.get_secret_value())
+    url = settings.database_url.get_secret_value()
+    migrate.upgrade(url)
+    create_checkpoint_tables(url)
 
 
 def catalog_writer(settings: Settings) -> CatalogWriter:
@@ -49,7 +54,11 @@ def model_client(settings: Settings) -> ModelClient:
 
 
 def build_conversation(
-    engine: Engine, zone: ZoneInfo, model: ModelClient, clock: Clock
+    engine: Engine,
+    zone: ZoneInfo,
+    model: ModelClient,
+    clock: Clock,
+    checkpointer: BaseCheckpointSaver[str],
 ) -> Conversation:
     def unit_of_work() -> SqlUnitOfWork:
         return SqlUnitOfWork(engine, zone)
@@ -70,14 +79,17 @@ def build_conversation(
         reschedule=CommitReschedule(shop, RescheduleAppointment(unit_of_work, clock, zone)),
         cancel=CommitCancel(shop, CancelAppointment(unit_of_work, clock)),
     )
-    # Lost on restart. T30 replaces it with PostgreSQL (FR-40).
-    graph = build_graph(nodes, InMemorySaver(serde=state_serializer()))
-    return Conversation(graph)
+    return Conversation(build_graph(nodes, checkpointer), clock)
 
 
-def conversation(settings: Settings) -> Conversation:
-    engine = create_engine(settings.database_url.get_secret_value())
-    return build_conversation(engine, settings.shop_timezone, model_client(settings), SystemClock())
+@contextmanager
+def open_conversation(settings: Settings) -> Iterator[Conversation]:
+    url = settings.database_url.get_secret_value()
+    model = model_client(settings)
+    with open_checkpointer(url, state_serializer()) as checkpointer:
+        yield build_conversation(
+            create_engine(url), settings.shop_timezone, model, SystemClock(), checkpointer
+        )
 
 
 def build_demo_loader(engine: Engine, zone: ZoneInfo, clock: Clock) -> DemoLoader:

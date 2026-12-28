@@ -9,17 +9,21 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from langchain_core.messages import BaseMessage
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy import Engine, text
 
 from fakes import FixedClock
 from nextchair.agent.conversation import Conversation
 from nextchair.agent.errors import ModelUnavailable
+from nextchair.agent.graph.serialization import state_serializer
 from nextchair.agent.schemas.understanding import Intent, Understanding
 from nextchair.bootstrap import build_conversation
 from nextchair.channels.cli.seed_file import read_catalog
 from nextchair.data.repositories.catalog import SqlCatalogWriter
 from nextchair.domain.value_objects.ids import CustomerId
 
+Checkpointer = BaseCheckpointSaver[str]
 ZONE = ZoneInfo("America/Sao_Paulo")
 NOW = datetime(2027, 1, 7, 10, 0, tzinfo=ZONE)  # Thursday
 CATALOG = read_catalog(Path(__file__).parents[3] / "seed" / "shop.toml")
@@ -45,17 +49,19 @@ class ScriptedModel:
 
 
 class Chat:
-    def __init__(self, engine: Engine) -> None:
+    def __init__(self, engine: Engine, checkpointer: Checkpointer | None = None) -> None:
         self.engine = engine
         self.model = ScriptedModel()
-        self.conversation: Conversation = build_conversation(
-            engine, ZONE, self.model, FixedClock(NOW)
-        )
+        self.checkpointer = checkpointer or InMemorySaver(serde=state_serializer())
         self.customer = CustomerId(uuid4())
+        self.conversation: Conversation
+        self.restart(FixedClock(NOW))
 
     def restart(self, clock: FixedClock) -> None:
-        """A new process: same database, empty memory."""
-        self.conversation = build_conversation(self.engine, ZONE, self.model, clock)
+        """A new conversation object over the same stored history."""
+        self.conversation = build_conversation(
+            self.engine, ZONE, self.model, clock, self.checkpointer
+        )
 
     def send(self, message: str, *understood: Understanding | Exception) -> str:
         self.model.replies.extend(understood)

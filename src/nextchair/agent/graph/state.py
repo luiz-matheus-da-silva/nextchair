@@ -1,6 +1,7 @@
 """Data carried between nodes. The customer ID is not here: see design.md, section 3."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated, NotRequired, TypedDict
 
 from langchain_core.messages import AnyMessage
@@ -24,6 +25,8 @@ class ConversationState(TypedDict):
     ready: NotRequired[bool]
     # To notice that we are about to repeat ourselves (FR-55).
     last_question: NotRequired[str | None]
+    # When the customer last wrote, to expire unfinished work (FR-47).
+    last_turn_at: NotRequired[datetime]
 
 
 @dataclass(frozen=True, slots=True)

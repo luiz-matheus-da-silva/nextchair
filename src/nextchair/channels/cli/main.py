@@ -47,8 +47,8 @@ def main(argv: Sequence[str] | None = None) -> None:
 
 
 def _chat(settings: Settings, customer: UUID | None) -> None:
-    conversation = bootstrap.conversation(settings)
     customer_id = CustomerId(customer or uuid4())
     if customer is None:
         print(f"To come back as the same customer: nextchair chat --customer {customer_id}")
-    run_chat(conversation, customer_id)
+    with bootstrap.open_conversation(settings) as conversation:
+        run_chat(conversation, customer_id)

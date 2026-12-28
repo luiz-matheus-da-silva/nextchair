@@ -68,9 +68,15 @@ all paths -> summarize_if_needed -> END
 
 | Memory | Storage | Key |
 |---|---|---|
-| Conversation | `PostgresSaver` checkpointer | thread ID |
+| Conversation | `PostgresSaver` checkpointer | customer ID and thread ID |
 | Profile | `customer_profile` table | customer ID |
 | Summary | graph state | thread ID |
+
+The checkpointer creates and versions its own tables: `nextchair migrate` runs its `setup()` after
+Alembic. It may only rebuild the classes listed in `agent/graph/serialization.py`. The terminal
+client keeps one thread per customer. Unfinished work expires after 30 idle minutes (FR-47),
+so an old "yes" cannot confirm something the customer no longer sees. Stored messages are removed
+only by data deletion (T33).
 
 The profile is a relational table, not a free-form store: its fields are known and must be validated.
 

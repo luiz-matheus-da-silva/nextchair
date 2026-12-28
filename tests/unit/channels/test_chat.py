@@ -11,12 +11,16 @@ from nextchair.domain.value_objects.ids import CustomerId
 
 
 class EchoBot:
-    def __init__(self) -> None:
+    def __init__(self, waiting: str | None = None) -> None:
+        self.waiting = waiting
         self.received: list[tuple[CustomerId, str, str]] = []
 
     def send(self, customer_id: CustomerId, thread_id: str, text: str) -> str:
         self.received.append((customer_id, thread_id, text))
         return f"you said {text}"
+
+    def pending(self, customer_id: CustomerId, thread_id: str) -> str | None:
+        return self.waiting
 
 
 def chat(*typed: str | type[BaseException]) -> tuple[EchoBot, list[str]]:
@@ -67,3 +71,20 @@ def test_customer_id_comes_from_the_command_line() -> None:
 def test_an_invalid_customer_id_is_refused() -> None:
     with pytest.raises(SystemExit):
         build_parser().parse_args(["chat", "--customer", "Ana"])
+
+
+def test_one_thread_per_customer_across_runs() -> None:
+    """FR-40."""
+    first, _ = chat("hello", "exit")
+    second, _ = chat("again", "exit")
+
+    assert first.received[0][1] == second.received[0][1]
+
+
+def test_shows_what_was_left_waiting() -> None:
+    bot = EchoBot(waiting="Book it? (yes/no)")
+    shown: list[str] = []
+
+    run_chat(bot, CustomerId(uuid4()), read=lambda _: "exit", write=shown.append)
+
+    assert "Book it? (yes/no)" in shown[1]
