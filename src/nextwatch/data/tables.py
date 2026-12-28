@@ -11,6 +11,7 @@ app_user = Table(
     Column("id", Uuid, primary_key=True),
     Column("name", Text, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("language", Text, nullable=False, server_default="en"),
 )
 title = Table(
     "title",
@@ -23,6 +24,12 @@ title = Table(
     Column("popularity", Integer, nullable=False),
     Column("tmdb_id", Integer),
     Column("poster", Text),
+    Column("tvdb_id", Integer),
+    Column("backdrop", Text),
+    Column("name_es", Text),
+    Column("name_pt", Text),
+    Column("description_es", Text),
+    Column("description_pt", Text),
 )
 title_genre = Table(
     "title_genre",

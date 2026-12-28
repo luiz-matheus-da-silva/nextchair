@@ -5,26 +5,14 @@ from typing import Any
 from langchain_core.messages import AIMessage
 from langgraph.runtime import Runtime
 
-from nextwatch.agent.graph.state import ConversationState, Session
+from nextwatch.agent.graph.state import ConversationState, Session, language_of
 from nextwatch.agent.nodes.context import App
-from nextwatch.agent.replies import (
-    ALREADY_KNOWN,
-    CONFIRM_ERASE,
-    ERASE_OPTIONS,
-    ERASED,
-    KEPT,
-    NOTHING_KNOWN,
-    STARTERS,
-    UNDONE,
-    label,
-    noted,
-    taste_summary,
-)
-from nextwatch.agent.schemas.turn import Command, Option
+from nextwatch.agent.replies import erase_options, label, noted, option, starters, taste_summary
+from nextwatch.agent.schemas.turn import Command
 from nextwatch.agent.schemas.understanding import Intent
+from nextwatch.agent.texts import text
 from nextwatch.domain.value_objects.verdict import Verdict
 
-UNDO = Option("Undo", Command.UNDO)
 # Ratings listed when asked what is known, newest choices being few in number.
 MAX_SHOWN_RATINGS = 10
 
@@ -41,12 +29,17 @@ class SaveTaste:
         undo = self._app.memory.change_taste(user_id, news)
         if not undo and request.intent is not Intent.TASTE_CHANGE:
             return {}  # nothing new, and a recommendation follows
-        text = noted(news, self._app.library) if undo else ALREADY_KNOWN
+        language = language_of(state)
+        reply = (
+            noted(news, self._app.library, language) if undo else text("already_known", language)
+        )
         return {
             "asking": "",
             "undo": undo,
-            "options": (UNDO, *STARTERS) if undo else STARTERS,
-            "messages": [AIMessage(text)],
+            "options": (option("opt_undo", language, Command.UNDO), *starters(language))
+            if undo
+            else starters(language),
+            "messages": [AIMessage(reply)],
         }
 
 
@@ -57,7 +50,9 @@ class Undo:
     def __call__(self, state: ConversationState, runtime: Runtime[Session]) -> dict[str, Any]:
         if change := state.get("undo"):
             self._app.memory.change_taste(runtime.context.user_id, change)
-        return {"undo": None, "options": STARTERS, "messages": [AIMessage(UNDONE)]}
+        language = language_of(state)
+        reply = AIMessage(text("undone", language))
+        return {"undo": None, "options": starters(language), "messages": [reply]}
 
 
 class ShowTaste:
@@ -66,25 +61,30 @@ class ShowTaste:
 
     def __call__(self, state: ConversationState, runtime: Runtime[Session]) -> dict[str, Any]:
         user_id = runtime.context.user_id
+        language = language_of(state)
         lines = []
-        if summary := taste_summary(self._app.memory.taste(user_id), self._app.library):
+        taste = self._app.memory.taste(user_id)
+        if summary := taste_summary(taste, self._app.library, language):
             lines.append(summary)
         ratings = self._app.memory.ratings(user_id)
         reviews = self._app.memory.reviews(user_id)
         for verdict, heading in (
-            (Verdict.LIKED, "Liked"),
-            (Verdict.DISLIKED, "Not for you"),
-            (Verdict.SEEN, "Seen"),
+            (Verdict.LIKED, "liked_heading"),
+            (Verdict.DISLIKED, "disliked_heading"),
+            (Verdict.SEEN, "seen_heading"),
         ):
             names = [
-                label(t) + (f" {reviews[i].stars}★" if i in reviews else "")
+                label(t, language) + (f" {reviews[i].stars}★" if i in reviews else "")
                 for i, v in ratings.items()
                 if v is verdict and (t := self._app.library.get(i))
             ]
             if names:
-                lines.append(f"{heading}: {', '.join(sorted(names)[:MAX_SHOWN_RATINGS])}")
-        text = "\n".join(["This is what I have about you:", *lines]) if lines else NOTHING_KNOWN
-        return {"asking": "", "options": STARTERS, "messages": [AIMessage(text)]}
+                lines.append(
+                    f"{text(heading, language)}: {', '.join(sorted(names)[:MAX_SHOWN_RATINGS])}"
+                )
+        heading = text("about_you", language)
+        reply = "\n".join([heading, *lines]) if lines else text("nothing_known", language)
+        return {"asking": "", "options": starters(language), "messages": [AIMessage(reply)]}
 
 
 class Erase:
@@ -94,15 +94,18 @@ class Erase:
     def __call__(self, state: ConversationState, runtime: Runtime[Session]) -> dict[str, Any]:
         request = state["request"]
         assert request, "routed here by a request"
+        language = language_of(state)
         if request.command is Command.ERASE_YES:
             self._app.memory.erase(runtime.context.user_id)
             # The conversation itself is deleted after the turn (conversation.py).
-            return {"erased": True, "options": STARTERS, "messages": [AIMessage(ERASED)]}
+            done = AIMessage(text("erased", language))
+            return {"erased": True, "options": starters(language), "messages": [done]}
         if request.command is Command.ERASE_NO:
-            return {"asking": "", "options": STARTERS, "messages": [AIMessage(KEPT)]}
+            kept = AIMessage(text("kept", language))
+            return {"asking": "", "options": starters(language), "messages": [kept]}
         # Nothing is erased before an explicit "yes" (rule 4).
         return {
             "asking": "erase",
-            "options": ERASE_OPTIONS,
-            "messages": [AIMessage(CONFIRM_ERASE)],
+            "options": erase_options(language),
+            "messages": [AIMessage(text("confirm_erase", language))],
         }

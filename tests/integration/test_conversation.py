@@ -22,9 +22,11 @@ from nextwatch.agent.schemas.curation import Curation, Pick
 from nextwatch.agent.schemas.review import ReviewReading
 from nextwatch.agent.schemas.summary import Summary
 from nextwatch.agent.schemas.understanding import Intent, Understanding
+from nextwatch.agent.texts import text
 from nextwatch.bootstrap import build_services
 from nextwatch.data.unit_of_work import SqlUnitOfWork
 from nextwatch.domain.value_objects.ids import UserId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.observability import JsonLines
 
 NOW = datetime(2027, 1, 7, 20, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))
@@ -86,7 +88,7 @@ THRILLERS = says(genres=["thriller"])
 def test_recommends_with_reasons_and_options(chat: Chat) -> None:
     reply = chat.send("a thriller", THRILLERS, picks(2, 1))
 
-    assert "1. Night Case (2000), series" in reply.text
+    assert "1. Night Case (2000), Series" in reply.text
     assert "reason 2" in reply.text
     assert reply.options == ("Night Case (2000)", "The Chase (2000)", "Something else")
 
@@ -110,8 +112,8 @@ def test_every_provider_down(chat: Chat) -> None:
     """AC-06."""
     reply = chat.send("a thriller", ModelUnavailable())
 
-    assert reply.text == ModelUnavailable.user_message
-    assert reply.options
+    assert reply.text == text("unavailable", Language.EN)
+    assert reply.unavailable and reply.options
     assert chat.services.memory.taste(chat.user).is_empty
 
 

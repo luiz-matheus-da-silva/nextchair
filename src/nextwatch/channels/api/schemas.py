@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from nextwatch.domain.value_objects.language import Language
+
 
 class _Input(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -11,6 +13,11 @@ class _Input(BaseModel):
 
 class NewAccount(_Input):
     name: str = Field(min_length=1, max_length=80)
+    language: Language = Language.EN
+
+
+class LanguageChoice(_Input):
+    language: Language
 
 
 class ExistingAccount(_Input):
@@ -51,6 +58,7 @@ class TitleSummary(BaseModel):
     verdict: str | None
     in_watchlist: bool
     poster: str | None
+    backdrop: str | None = None
 
 
 class TitleDetail(TitleSummary):
@@ -92,11 +100,14 @@ class Answer(BaseModel):
     reply: str
     options: list[str]
     cards: list[Card]
+    # No model could answer this one.
+    unavailable: bool = False
 
 
 class Account(BaseModel):
     id: UUID
     name: str
+    language: Language
     # The last thing said, or the welcome, to show on arrival.
     last: Answer
 

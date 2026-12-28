@@ -187,13 +187,21 @@ IMDb (poster beside the facts on a title page).
 - Loading shows placeholders of the final shape, so nothing jumps.
 - Dark tokens, Source Sans 3 and the logo stay.
 
-Posters: the download adds the TMDB ID (Wikidata P4947 for films, P4983 for series); a command
-asks TMDB for each poster path once and stores it. The key stays in `.env`.
+Images: the download adds the TMDB ID (Wikidata P4947) for films and the TheTVDB ID (P4835)
+for series; a command asks fanart.tv once per title, most popular first, and stores the
+addresses. An empty address records that there was nothing. The key stays in `.env`.
 
-## 12. Languages (proposed)
+## 12. Languages
 
 - The domain stays in English: genres and intents are codes. Only what is shown is translated, in
   one catalogue of texts per language on each side. A test fails when a key is missing in one.
 - The scorer returns why (which review or taste), not a sentence; channels word it.
 - No new model call: reading the message also names its language.
 - The code, specs and documentation stay in English (constitution).
+
+## 13. Failures and feedback
+
+- One HTTP interceptor sends an unreachable API (no network or a 5xx) to the error page; a chat
+  answer flagged `unavailable` does the same for the AI providers. The way back is remembered.
+- Every screen changes the watchlist through one service, so notices are the same everywhere.
+

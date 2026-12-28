@@ -1,4 +1,5 @@
 import {
+  LucideBookmark,
   LucideCheck,
   LucideCopy,
   LucideHouse,
@@ -8,18 +9,23 @@ import {
 } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { Api } from './core/api';
+import { I18n, LANGUAGES, LANGUAGE_NAMES, Language } from './core/i18n';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ToastHost } from './shared/ui/toast-host';
 import { AccountStore } from './features/account/account.store';
 
 @Component({
   selector: 'app-root',
   imports: [
     RouterOutlet,
+    ToastHost,
+    LucideBookmark,
     RouterLink,
     RouterLinkActive,
     LucideHouse,
     LucideLayoutGrid,
     LucideMessageCircle,
+    LucideBookmark,
     LucideCheck,
     LucideCopy,
     LucideLogOut,
@@ -29,6 +35,16 @@ import { AccountStore } from './features/account/account.store';
     <header>
       <div class="bar">
         <span class="brand"><img src="logo.svg" alt="" width="33" height="32" />NextWatch</span>
+        <label class="language">
+          <span class="visually-hidden">{{ t('language') }}</span>
+          <select (change)="choose($event)">
+            @for (code of languages; track code) {
+              <option [value]="code" [selected]="code === i18n.language()">
+                {{ names[code] }}
+              </option>
+            }
+          </select>
+        </label>
         @if (accounts.account(); as account) {
           <span class="who">{{ account.name }}</span>
           <button type="button" class="quiet" (click)="copy(account.id)">
@@ -37,10 +53,10 @@ import { AccountStore } from './features/account/account.store';
             } @else {
               <svg lucideCopy [size]="18"></svg>
             }
-            {{ copied() ? 'Copied' : 'Copy ID' }}
+            <span class="label">{{ t(copied() ? 'copied' : 'copyId') }}</span>
           </button>
           <button type="button" class="quiet" (click)="leave()">
-            <svg lucideLogOut [size]="18"></svg> Switch
+            <svg lucideLogOut [size]="18"></svg> <span class="label">{{ t('switch') }}</span>
           </button>
         }
       </div>
@@ -48,28 +64,29 @@ import { AccountStore } from './features/account/account.store';
     <main>
       <router-outlet />
     </main>
+    <app-toast-host />
     @if (posters()) {
       <footer>
-        <a href="https://www.themoviedb.org" target="_blank" rel="noopener">
-          <img src="tmdb.svg" alt="TMDB" width="92" height="12" />
-        </a>
-        This product uses the TMDB API but is not endorsed or certified by TMDB.
+        <a href="https://fanart.tv" target="_blank" rel="noopener">{{ t('artCredit') }}</a>
       </footer>
     }
     @if (accounts.account()) {
-      <nav aria-label="Main">
+      <nav [attr.aria-label]="t('mainNav')">
         <a
           routerLink="/"
           routerLinkActive="on"
           ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="{ exact: true }"
-          ><svg lucideHouse [size]="20"></svg> Home</a
+          ><svg lucideHouse [size]="20"></svg> {{ t('home') }}</a
         >
         <a routerLink="/browse" routerLinkActive="on" ariaCurrentWhenActive="page"
-          ><svg lucideLayoutGrid [size]="20"></svg> Browse</a
+          ><svg lucideLayoutGrid [size]="20"></svg> {{ t('browse') }}</a
         >
         <a routerLink="/chat" routerLinkActive="on" ariaCurrentWhenActive="page"
-          ><svg lucideMessageCircle [size]="20"></svg> Chat</a
+          ><svg lucideMessageCircle [size]="20"></svg> {{ t('chat') }}</a
+        >
+        <a routerLink="/watchlist" routerLinkActive="on" ariaCurrentWhenActive="page"
+          ><svg lucideBookmark [size]="20"></svg> {{ t('myList') }}</a
         >
       </nav>
     }
@@ -101,8 +118,8 @@ import { AccountStore } from './features/account/account.store';
       border-color: transparent;
       color: var(--accent);
     }
-    .who {
-      margin-left: auto;
+    .language {
+      margin: 0 0 0 auto;
     }
     .brand {
       display: flex;
@@ -155,12 +172,40 @@ import { AccountStore } from './features/account/account.store';
       font-size: 0.875rem;
       text-align: center;
     }
-    footer img {
-      margin-right: 8px;
-      vertical-align: baseline;
+    footer a {
+      color: var(--accent);
     }
     @media (max-width: 600px) {
+      /* Icons alone keep the header on one line; the words stay for screen readers. */
+      .label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .who {
+        display: none;
+      }
+      .bar button {
+        width: 44px;
+        padding: 0;
+      }
+      /* Four tabs share the width, each with its icon over its word. */
+      nav a {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        min-width: 0;
+        min-height: 56px;
+        font-size: 0.8125rem;
+        text-align: center;
+      }
       nav {
+        gap: 0;
+        padding: 0;
         order: 1;
         position: sticky;
         bottom: 0;
@@ -170,13 +215,7 @@ import { AccountStore } from './features/account/account.store';
         background: var(--surface);
       }
       nav a {
-        flex-direction: column;
-        justify-content: center;
-        gap: 0;
-        min-width: 72px;
-        min-height: 56px;
         border-bottom: 0;
-        font-size: 0.875rem;
       }
       nav a.on {
         color: var(--accent);
@@ -185,10 +224,15 @@ import { AccountStore } from './features/account/account.store';
   `,
 })
 export class App {
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  protected readonly languages = LANGUAGES;
+  protected readonly names = LANGUAGE_NAMES;
+  private readonly api = inject(Api);
   protected readonly accounts = inject(AccountStore);
   private readonly router = inject(Router);
   protected readonly copied = signal(false);
-  /** The credit is shown only where TMDB's images are (FR-71). */
+  /** The credit is shown only where fanart.tv's images are (FR-71). */
   protected readonly posters = signal(false);
 
   constructor() {
@@ -208,5 +252,15 @@ export class App {
   protected leave(): void {
     this.copied.set(false);
     this.accounts.leave().subscribe(() => void this.router.navigateByUrl('/account'));
+  }
+
+  protected choose(event: Event): void {
+    const language = (event.target as HTMLSelectElement).value as Language;
+    if (!this.accounts.account()) {
+      this.i18n.adopt(language);
+      return;
+    }
+    // The screen changes once the server has it, so that reloaded texts arrive translated.
+    this.api.chooseLanguage(language).subscribe(() => this.i18n.adopt(language));
   }
 }

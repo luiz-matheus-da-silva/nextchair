@@ -5,6 +5,7 @@ from typing import Protocol
 from nextwatch.domain.entities.review import Review
 from nextwatch.domain.entities.taste import Taste
 from nextwatch.domain.value_objects.ids import TitleId, UserId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.domain.value_objects.verdict import Verdict
 
 
@@ -14,6 +15,10 @@ class MemoryRepository(Protocol):
     def add_user(self, user_id: UserId, name: str, now: datetime) -> None: ...
 
     def user_name(self, user_id: UserId) -> str | None: ...
+
+    def language(self, user_id: UserId) -> Language: ...
+
+    def set_language(self, user_id: UserId, language: Language) -> None: ...
 
     def taste(self, user_id: UserId) -> Taste: ...
 

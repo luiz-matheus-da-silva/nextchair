@@ -10,6 +10,7 @@ from langgraph.graph.message import add_messages
 from nextwatch.agent.schemas.turn import Option, Request
 from nextwatch.domain.entities.taste import TasteChange
 from nextwatch.domain.value_objects.ids import TitleId, UserId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.domain.value_objects.wishes import Wishes
 
 
@@ -30,10 +31,16 @@ class ConversationState(TypedDict):
     last_turn_at: NotRequired[datetime]
     # What the messages removed from a long conversation said (FR-46).
     summary: NotRequired[str]
+    # The language of this turn's reply (FR-82).
+    language: NotRequired[Language]
     # What this turn lists, as (title ID, reason), for channels that can draw cards (FR-73).
     cards: NotRequired[tuple[tuple[TitleId, str], ...]]
     # Set when the user erased their memory, so that the stored history goes too.
     erased: NotRequired[bool]
+
+
+def language_of(state: ConversationState) -> Language:
+    return state.get("language", Language.EN)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

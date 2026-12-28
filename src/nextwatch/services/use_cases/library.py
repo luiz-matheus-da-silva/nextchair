@@ -43,8 +43,8 @@ class Library:
         if not wanted:
             return ()
         ordered = sorted(self.titles(), key=lambda t: -t.popularity)
-        exact = [t for t in ordered if plain(t.name) == wanted]
-        partial = [t for t in ordered if f" {wanted} " in f" {plain(t.name)} "]
+        exact = [t for t in ordered if any(plain(n) == wanted for n in t.names)]
+        partial = [t for t in ordered if any(f" {wanted} " in f" {plain(n)} " for n in t.names)]
         return tuple((exact or partial)[:MAX_MATCHES])
 
     def person(self, name: str) -> PersonId | None:

@@ -7,10 +7,12 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from nextwatch.agent.errors import ModelUnavailable
 from nextwatch.agent.ports.model import ModelClient
+from nextwatch.agent.prompts.languages import NAMES
 from nextwatch.agent.prompts.read_review import build_read_review_prompt
 from nextwatch.agent.schemas.review import ReviewReading
 from nextwatch.domain.entities.review import MAX_ASPECT, MAX_ASPECTS, Review
 from nextwatch.domain.value_objects.ids import TitleId, UserId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.services.use_cases.memory import Memory
 
 
@@ -19,7 +21,14 @@ class Reviews:
         self._memory = memory
         self._model = model
 
-    def save(self, user_id: UserId, title_id: TitleId, stars: int, text: str) -> Review:
+    def save(
+        self,
+        user_id: UserId,
+        title_id: TitleId,
+        stars: int,
+        text: str,
+        language: Language = Language.EN,
+    ) -> Review:
         text = text.strip()
         previous = self._memory.reviews(user_id).get(title_id)
         review = Review(title_id=title_id, stars=stars, text=text)
@@ -32,7 +41,8 @@ class Reviews:
             return review
         try:
             reading = self._model.generate(
-                [SystemMessage(build_read_review_prompt()), HumanMessage(text)], ReviewReading
+                [SystemMessage(build_read_review_prompt(NAMES[language])), HumanMessage(text)],
+                ReviewReading,
             )
         except ModelUnavailable:
             return review

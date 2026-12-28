@@ -14,9 +14,11 @@ from langgraph.graph.state import CompiledStateGraph
 from nextwatch.agent.errors import ModelUnavailable
 from nextwatch.agent.graph.state import ConversationState, Session
 from nextwatch.agent.phrases import NO, YES, normalized
-from nextwatch.agent.replies import EXPIRED, STARTERS
+from nextwatch.agent.replies import starters
 from nextwatch.agent.summaries import KEEP, LONG, Summarizer
+from nextwatch.agent.texts import text as say
 from nextwatch.domain.value_objects.ids import UserId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.observability import log_event
 from nextwatch.services.ports.clock import Clock
 
@@ -33,6 +35,8 @@ class Reply:
     # What can be answered with, besides free text.
     options: tuple[str, ...] = ()
     cards: tuple[tuple[str, str], ...] = ()
+    # True when no model could answer, so that a channel can say so more loudly.
+    unavailable: bool = False
 
 
 class Conversation:
@@ -46,9 +50,11 @@ class Conversation:
         self._clock = clock
         self._summarizer = summarizer
 
-    def send(self, user_id: UserId, thread_id: str, text: str) -> Reply:
+    def send(
+        self, user_id: UserId, thread_id: str, text: str, language: Language = Language.EN
+    ) -> Reply:
         started = time.perf_counter()
-        reply, outcome = self._turn(user_id, thread_id, text)
+        reply, outcome = self._turn(user_id, thread_id, text, language)
         # One line per turn (NFR-08). Never what was said, and never the account ID, which is
         # all it takes to use an account.
         log_event(
@@ -60,7 +66,9 @@ class Conversation:
         )
         return reply
 
-    def _turn(self, user_id: UserId, thread_id: str, text: str) -> tuple[Reply, str]:
+    def _turn(
+        self, user_id: UserId, thread_id: str, text: str, language: Language
+    ) -> tuple[Reply, str]:
         config = self._config(user_id, thread_id)
         values = self._graph.get_state(config).values
         now = self._clock.now()
@@ -68,12 +76,22 @@ class Conversation:
             # An old "yes" must not erase anything (FR-45).
             self._graph.update_state(config, {"asking": "", "options": ()}, as_node="welcome")
             if normalized(text) in YES | NO:
-                return Reply(EXPIRED, _labels(STARTERS)), "expired"
-        turn: Any = {"messages": [HumanMessage(text)], "last_turn_at": now}
+                return Reply(say("expired", language), _labels(starters(language))), "expired"
+        # Tapping an option keeps the language it was offered in; anything else starts from the
+        # account's, until reading the message finds another (FR-82).
+        offered = {normalized(label) for label in _labels(values.get("options", ()))}
+        spoken = values.get("language", language) if normalized(text) in offered else language
+        turn: Any = {
+            "messages": [HumanMessage(text)],
+            "last_turn_at": now,
+            "language": spoken,
+        }
         try:
             result = self._graph.invoke(turn, config, context=Session(user_id=user_id))
-        except ModelUnavailable as error:
-            return Reply(error.user_message, _labels(STARTERS)), "model_unavailable"  # AC-06
+        except ModelUnavailable:
+            sorry = say("unavailable", spoken)  # AC-06
+            reply = Reply(sorry, _labels(starters(spoken)), unavailable=True)
+            return reply, "model_unavailable"
         reply = Reply(
             _since_last_message(result["messages"]),
             _labels(result.get("options", ())),
@@ -106,7 +124,9 @@ class Conversation:
         for thread_id in {*THREADS, current}:
             checkpointer.delete_thread(f"{user_id}:{thread_id}")
 
-    def pending(self, user_id: UserId, thread_id: str) -> Reply | None:
+    def pending(
+        self, user_id: UserId, thread_id: str, language: Language = Language.EN
+    ) -> Reply | None:
         """The last thing said, to show to a returning user (FR-40)."""
         values = self._graph.get_state(self._config(user_id, thread_id)).values
         said = next(
@@ -117,7 +137,7 @@ class Conversation:
         expired = values.get("asking") and self._expired(
             values.get("last_turn_at"), self._clock.now()
         )
-        options = STARTERS if expired else values.get("options", ())
+        options = starters(language) if expired else values.get("options", ())
         return Reply(str(said.content), _labels(options), _cards(values))
 
     def _config(self, user_id: UserId, thread_id: str) -> RunnableConfig:

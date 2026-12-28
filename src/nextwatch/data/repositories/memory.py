@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from datetime import datetime
 
-from sqlalchemy import Connection, delete, select
+from sqlalchemy import Connection, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from nextwatch.data.tables import (
@@ -18,6 +18,7 @@ from nextwatch.domain.entities.review import Review, verdict_for
 from nextwatch.domain.entities.taste import Taste
 from nextwatch.domain.entities.title import Kind
 from nextwatch.domain.value_objects.ids import PersonId, TitleId, UserId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.domain.value_objects.verdict import Verdict
 
 
@@ -32,6 +33,15 @@ class SqlMemoryRepository:
     def user_name(self, user_id: UserId) -> str | None:
         query = select(app_user.c.name).where(app_user.c.id == user_id)
         return self._connection.execute(query).scalar_one_or_none()
+
+    def language(self, user_id: UserId) -> Language:
+        query = select(app_user.c.language).where(app_user.c.id == user_id)
+        return Language(self._connection.execute(query).scalar_one_or_none() or "en")
+
+    def set_language(self, user_id: UserId, language: Language) -> None:
+        self._connection.execute(
+            update(app_user).where(app_user.c.id == user_id).values(language=language.value)
+        )
 
     def taste(self, user_id: UserId) -> Taste:
         row = self._connection.execute(

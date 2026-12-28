@@ -29,7 +29,7 @@ def browse(
     cursor: str | None,
     limit: int,
 ) -> Page:
-    """`catalogue` pairs each title with its normalised name, best known first.
+    """`catalogue` pairs each title with its normalised names, best known first.
 
     The cursor is the last title of the previous page, so a page starts after it even if the
     catalogue gained titles in between.

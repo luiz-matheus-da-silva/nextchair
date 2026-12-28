@@ -14,13 +14,15 @@ import { ChatStore } from './chat.store';
 import { iconFor } from './option-icon';
 
 /** The chat screen (FR-51). */
+import { I18n } from '../../core/i18n';
+
 @Component({
   selector: 'app-chat-page',
   imports: [TitleCard, MessageBubble, LucideDynamicIcon, LucideSend],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="visually-hidden">Find something to watch</h1>
-    <div class="log" role="log" aria-label="Conversation">
+    <h1 class="visually-hidden">{{ t('findTitle') }}</h1>
+    <div class="log" role="log" [attr.aria-label]="t('conversation')">
       @for (message of chat.messages(); track $index) {
         <app-message-bubble [text]="message.text" [mine]="message.from === 'customer'" />
         @if (message.cards?.length) {
@@ -33,12 +35,12 @@ import { iconFor } from './option-icon';
       }
       @if (chat.busy()) {
         <p class="typing">
-          <span class="visually-hidden">NextWatch is typing</span>
+          <span class="visually-hidden">{{ t('typing') }}</span>
           <i></i><i></i><i></i>
         </p>
       }
       @if (chat.options().length) {
-        <div class="options" role="group" aria-label="Shortcuts">
+        <div class="options" role="group" [attr.aria-label]="t('shortcuts')">
           @for (option of chat.options(); track option) {
             <button type="button" class="quiet" (click)="chat.send(option)">
               <svg [lucideIcon]="iconFor(option)" [size]="18"></svg>
@@ -49,7 +51,7 @@ import { iconFor } from './option-icon';
       }
     </div>
     <form (submit)="send($event, box)">
-      <label for="message" class="visually-hidden">Message</label>
+      <label for="message" class="visually-hidden">{{ t('message') }}</label>
       <div class="row">
         <input
           #box
@@ -58,10 +60,10 @@ import { iconFor } from './option-icon';
           maxlength="500"
           autocomplete="off"
           enterkeyhint="send"
-          placeholder="For example: a funny series from the 2000s"
+          [placeholder]="t('example')"
         />
         <button type="submit" [disabled]="chat.busy()">
-          <svg lucideSend [size]="18"></svg> Send
+          <svg lucideSend [size]="18"></svg> {{ t('send') }}
         </button>
       </div>
     </form>
@@ -134,6 +136,8 @@ import { iconFor } from './option-icon';
   `,
 })
 export class ChatPage {
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
   protected readonly chat = inject(ChatStore);
   protected readonly iconFor = iconFor;
   private readonly end = viewChild.required<ElementRef<HTMLElement>>('end');

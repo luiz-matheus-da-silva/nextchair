@@ -62,8 +62,8 @@ Priority: M (must), S (should), C (could).
 
 | ID | P | Requirement |
 |---|---|---|
-| FR-70 | M | Titles show a poster from TMDB, matched by the TMDB ID that Wikidata records, never by guessing from the name. Without one, the card shows the name in its place. |
-| FR-71 | M | TMDB is credited with its logo and notice. Its data is not sent to a model. |
+| FR-70 | M | Titles show a poster and, where there is one, a wallpaper from fanart.tv, matched by the TMDB (films) or TheTVDB (series) ID that Wikidata records, never by guessing from the name. Without one, a cover is drawn with the name. |
+| FR-71 | M | fanart.tv is credited wherever its images are shown. Its images are not sent to a model. |
 | FR-72 | M | Home opens on the user's picks: a box to ask in words, the best pick with its reason, and rows of titles. |
 | FR-73 | M | Recommendations in the chat appear as poster cards that can be saved in place and opened to review. |
 | FR-74 | S | A title page shows similar titles. |
@@ -71,7 +71,7 @@ Priority: M (must), S (should), C (could).
 
 ## Languages
 
-Proposed, not built. Languages: English, Spanish and Portuguese (Brazil).
+Languages: English, Spanish and Portuguese (Brazil).
 
 | ID | P | Requirement |
 |---|---|---|
@@ -80,6 +80,14 @@ Proposed, not built. Languages: English, Spanish and Portuguese (Brazil).
 | FR-82 | M | A message in any of the three is understood. A sentence in another of them is answered in that one. Reasons and review notes are written in the reply's language. |
 | FR-83 | M | All web screens are translated. |
 | FR-84 | S | Title names and descriptions appear in the language where Wikidata has them, and are found by either name. |
+
+## Feedback and failures
+
+| ID | P | Requirement |
+|---|---|---|
+| FR-76 | M | An unknown address, an unreachable API or an unavailable AI provider shows an error page that says which and offers a way on. |
+| FR-77 | M | A page lists the watchlist, the last saved first. |
+| FR-78 | M | Changing the watchlist or a review confirms success or failure in a short notice; a removal can be undone. |
 
 ## Memory
 
@@ -130,7 +138,7 @@ Proposed, not built. Languages: English, Spanish and Portuguese (Brazil).
 
 ## Out of scope
 
-Streaming availability, posters, real authentication, ratings or reviews from other users, training a recommendation model, and playing anything.
+Streaming availability, real authentication, ratings or reviews from other users, training a recommendation model, and playing anything.
 
 ## Data
 

@@ -18,7 +18,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("migrate", help="create or update the database tables")
     seed = commands.add_parser("seed", help="load movies and series")
     seed.add_argument("file", type=Path)
-    commands.add_parser("posters", help="fetch missing posters from TMDB")
+    commands.add_parser("posters", help="fetch missing posters and wallpapers from fanart.tv")
     api = commands.add_parser("api", help="serve the web chat's API on this computer")
     api.add_argument("--port", type=int, default=8000)
     chat = commands.add_parser("chat", help="talk to the assistant")

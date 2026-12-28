@@ -11,6 +11,7 @@
   --accent-hover: #ffc761;
   --accent-ink: #1a1408;
   --danger: #ff8a80;
+  --success: #7fd18b;
 
   --radius-control: 6px;
   --radius-card: 10px;
@@ -163,6 +164,26 @@ button:active:enabled {
   white-space: nowrap;
 }
 
+.spin {
+  animation: spin 800ms linear infinite;
+}
+
+.pop {
+  animation: pop 320ms ease-out;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pop {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
 @keyframes arrive {
   from {
     opacity: 0;
@@ -177,4 +198,10 @@ button:active:enabled {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Cards arrive one after another; --i is the card's place in the wave. */
+.enter {
+  animation: arrive 240ms ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
 }

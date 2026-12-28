@@ -4,35 +4,38 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AccountStore } from './account.store';
+import { I18n, Key } from '../../core/i18n';
 
 @Component({
   selector: 'app-account-page',
   imports: [LucideArrowRight, LucidePlay],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Who is watching?</h1>
-    <p>Your taste and watchlist stay with your account. No password.</p>
+    <h1>{{ t('who') }}</h1>
+    <p>{{ t('accountNote') }}</p>
 
     <form (submit)="create($event, name.value)">
-      <label for="name">Your name</label>
+      <label for="name">{{ t('yourName') }}</label>
       <div class="row">
         <input #name id="name" type="text" maxlength="80" autocomplete="given-name" required />
-        <button type="submit" [disabled]="busy()"><svg lucidePlay [size]="18"></svg> Start</button>
+        <button type="submit" [disabled]="busy()">
+          <svg lucidePlay [size]="18"></svg> {{ t('start') }}
+        </button>
       </div>
     </form>
 
     <form (submit)="use($event, id.value)">
-      <label for="id">Or return with your account ID</label>
+      <label for="id">{{ t('returnWithId') }}</label>
       <div class="row">
         <input #id id="id" type="text" autocomplete="off" required />
         <button type="submit" class="quiet" [disabled]="busy()">
-          Continue <svg lucideArrowRight [size]="18"></svg>
+          {{ t('continue') }} <svg lucideArrowRight [size]="18"></svg>
         </button>
       </div>
     </form>
 
     @if (error(); as message) {
-      <p class="error" role="alert">{{ message }}</p>
+      <p class="error" role="alert">{{ t(message) }}</p>
     }
   `,
   styles: `
@@ -70,10 +73,12 @@ import { AccountStore } from './account.store';
   `,
 })
 export class AccountPage {
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
   private readonly store = inject(AccountStore);
   private readonly router = inject(Router);
   protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Key | null>(null);
 
   protected create(event: Event, name: string): void {
     event.preventDefault();
@@ -96,11 +101,10 @@ export class AccountPage {
       next: () => void this.router.navigateByUrl('/'),
       error: (failure: HttpErrorResponse) => {
         this.busy.set(false);
-        this.error.set(
-          failure.status === 404 || failure.status === 422
-            ? 'There is no account with that ID.'
-            : 'The assistant is not reachable. Is the API running?',
-        );
+        // Anything else is an outage, which has its own page.
+        if (failure.status === 404 || failure.status === 422) {
+          this.error.set('noAccount');
+        }
       },
     });
   }

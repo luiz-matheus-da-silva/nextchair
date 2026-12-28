@@ -8,6 +8,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from nextwatch.agent.reviews import Reviews
+from nextwatch.agent.texts import reason as wording
+from nextwatch.agent.texts import text
 from nextwatch.channels.api.schemas import (
     Facets,
     Home,
@@ -26,13 +28,13 @@ from nextwatch.domain.rules.browse import Filters
 from nextwatch.domain.rules.for_you import Suggestion
 from nextwatch.domain.rules.ranking import rank
 from nextwatch.domain.value_objects.ids import TitleId, UserId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.domain.value_objects.wishes import Wishes
 from nextwatch.services.use_cases.catalogue_pages import CataloguePages
 from nextwatch.services.use_cases.library import Library, plain
 from nextwatch.services.use_cases.memory import Memory
 
 # The image size that suits a card on a sharp screen.
-POSTERS = "https://image.tmdb.org/t/p/w342"
 ROW_SIZE = 12
 # A reason needs this many titles to earn a row of its own.
 ROW_MINIMUM = 4
@@ -45,6 +47,7 @@ class Mine:
     stars: dict[str, int]
     verdicts: dict[str, str]
     watching: tuple[str, ...]
+    language: Language
 
     @classmethod
     def of(cls, memory: Memory, user_id: UserId) -> "Mine":
@@ -52,20 +55,30 @@ class Mine:
             stars={i: r.stars for i, r in memory.reviews(user_id).items()},
             verdicts={i: v.value for i, v in memory.ratings(user_id).items()},
             watching=memory.watchlist(user_id),
+            language=memory.language(user_id),
         )
 
     def summary(self, title: Title) -> TitleSummary:
         return TitleSummary(
             id=title.id,
-            name=title.name,
+            name=title.name_in(self.language),
             year=title.year,
             kind=title.kind.value,
             genres=sorted(title.genres),
             stars=self.stars.get(title.id),
             verdict=self.verdicts.get(title.id),
             in_watchlist=title.id in self.watching,
-            poster=POSTERS + title.poster if title.poster else None,
+            poster=title.poster or None,
+            backdrop=title.backdrop,
         )
+
+
+def _suggested(own: Mine, suggestion: Suggestion) -> Suggested:
+    why = suggestion.reason
+    return Suggested(
+        **own.summary(suggestion.title).model_dump(),
+        reason=wording(why, own.language) if why else None,
+    )
 
 
 def _rows(
@@ -73,20 +86,20 @@ def _rows(
 ) -> list[Row]:
     rows: list[tuple[str, list[Title]]] = []
     if personal:
-        rows.append(("Picked for you", [s.title for s in suggestions[:ROW_SIZE]]))
+        rows.append((text("row_picked", own.language), [s.title for s in suggestions[:ROW_SIZE]]))
         reasons: dict[str, list[Title]] = {}
         for s in suggestions:
             if s.reason:
-                reasons.setdefault(s.reason, []).append(s.title)
+                reasons.setdefault(wording(s.reason, own.language), []).append(s.title)
         # With one reason for everything, its row would only repeat the first.
         if len(reasons) > 1:
             rows += [r for r in reasons.items() if len(r[1]) >= ROW_MINIMUM][:2]
     listed = [t for i in own.watching if (t := library.get(TitleId(i)))]
-    rows.append(("Your watchlist", listed))
+    rows.append((text("row_watchlist", own.language), listed))
     popular = sorted(library.titles(), key=lambda t: (-t.popularity, t.name))
-    for heading, kind in (("Popular movies", Kind.MOVIE), ("Popular series", Kind.SERIES)):
+    for key, kind in (("row_movies", Kind.MOVIE), ("row_series", Kind.SERIES)):
         unseen = [t for t in popular if t.kind is kind and t.id not in own.verdicts]
-        rows.append((heading, unseen[:ROW_SIZE]))
+        rows.append((text(key, own.language), unseen[:ROW_SIZE]))
     return [Row(title=h, items=[own.summary(t) for t in titles]) for h, titles in rows if titles]
 
 
@@ -111,10 +124,11 @@ def title_routes(
         return title
 
     def detail(user_id: UserId, title: Title) -> TitleDetail:
+        own = mine(user_id)
         review = memory.reviews(user_id).get(title.id)
         return TitleDetail(
-            **mine(user_id).summary(title).model_dump(),
-            description=title.description,
+            **own.summary(title).model_dump(),
+            description=title.description_in(own.language),
             directors=[c.name for c in title.credits if c.role is Role.DIRECTOR],
             cast=[c.name for c in title.credits if c.role is Role.ACTOR],
             review=ReviewOut(
@@ -163,7 +177,7 @@ def title_routes(
     def save_review(title_id: str, new: NewReview, user_id: Member) -> TitleDetail:
         title = found(title_id)
         with turns[user_id]:
-            reviews.save(user_id, title.id, new.stars, new.text)
+            reviews.save(user_id, title.id, new.stars, new.text, memory.language(user_id))
         return detail(user_id, title)
 
     @router.delete("/titles/{title_id}/review", status_code=204)
@@ -178,6 +192,13 @@ def title_routes(
     def unwatch(title_id: str, user_id: Member) -> None:
         memory.unwatch(user_id, found(title_id).id)
 
+    @router.get("/watchlist")
+    def watchlisted(user_id: Member) -> list[TitleSummary]:
+        own = mine(user_id)
+        # The last one saved is the one most likely being looked for (FR-77).
+        saved = (library.get(TitleId(i)) for i in reversed(own.watching))
+        return [own.summary(t) for t in saved if t]
+
     @router.get("/recommendations")
     def recommendations(user_id: Member) -> Recommendations:
         result = pages.for_you(user_id)
@@ -185,10 +206,7 @@ def title_routes(
         return Recommendations(
             personal=result.personal,
             reviews=len(own.stars),
-            items=[
-                Suggested(**own.summary(s.title).model_dump(), reason=s.reason)
-                for s in result.suggestions
-            ],
+            items=[_suggested(own, s) for s in result.suggestions],
         )
 
     @router.get("/titles/{title_id}/similar")
@@ -211,9 +229,7 @@ def title_routes(
         return Home(
             personal=result.personal,
             reviews=len(own.stars),
-            pick=Suggested(**own.summary(pick.title).model_dump(), reason=pick.reason)
-            if pick
-            else None,
+            pick=_suggested(own, pick) if pick else None,
             rows=_rows(library, own, [s for s in others if s], result.personal),
         )
 

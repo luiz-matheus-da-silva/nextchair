@@ -46,16 +46,21 @@ One at a time. Write the test from the requirement, then the code.
 - [x] T41 Structured logs (NFR-08)
 
 ## M8 Posters and redesign
-- [ ] T80 TMDB IDs, poster paths and the credit notice (FR-70, FR-71)
+- [ ] T80 Image IDs, fanart.tv posters and wallpapers, credit (FR-70, FR-71): built, not yet run against the real service
 - [x] T81 App shell: navigation, widths, poster card (FR-75)
 - [x] T82 Home with rows (FR-72)
 - [x] T83 Browse and title pages (FR-74)
 - [x] T84 Poster cards in the chat (FR-73)
 - [ ] T85 Check at phone and desktop widths, keyboard and contrast (FR-75)
 
-## M9 Languages (proposed)
-- [ ] T90 Language on the account and in the session (FR-80)
-- [ ] T91 Fixed replies, options, genres and reasons in three languages (FR-81)
-- [ ] T92 Model instructions and eval phrases in three languages (FR-82)
-- [ ] T93 Web texts and the language switch (FR-83)
-- [ ] T94 Title names in Portuguese and Spanish (FR-84)
+## M9 Languages
+- [x] T90 Language on the account and in the session (FR-80)
+- [x] T91 Fixed replies, options, genres and reasons in three languages (FR-81)
+- [x] T92 Model instructions and eval phrases in three languages (FR-82)
+- [x] T93 Web texts and the language switch (FR-83)
+- [x] T94 Title names in Portuguese and Spanish (FR-84)
+
+## M10 Feedback and failures
+- [x] T95 Error page for unknown addresses, a stopped API and silent AI providers (FR-76)
+- [x] T96 My list page (FR-77)
+- [x] T97 Notices and save animation (FR-78)

@@ -7,47 +7,68 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideBookmark, LucideBookmarkCheck, LucideStar } from '@lucide/angular';
-import { Api, TitleSummary } from '../../core/api';
+import {
+  LucideBookmark,
+  LucideBookmarkCheck,
+  LucideLoaderCircle,
+  LucideStar,
+} from '@lucide/angular';
+import { TitleSummary } from '../../core/api';
+import { Bookmarks } from '../../core/bookmarks';
+import { Poster } from './poster';
 
 /** A poster with what is yours on it: your stars and a save button. */
+import { I18n } from '../../core/i18n';
+
 @Component({
   selector: 'app-title-card',
-  imports: [RouterLink, LucideBookmark, LucideBookmarkCheck, LucideStar],
+  imports: [
+    RouterLink,
+    Poster,
+    LucideBookmark,
+    LucideBookmarkCheck,
+    LucideLoaderCircle,
+    LucideStar,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="frame">
       <a [routerLink]="['/titles', title().id]" tabindex="-1" aria-hidden="true">
-        @if (title().poster; as poster) {
-          <img [src]="poster" alt="" width="342" height="513" loading="lazy" />
-        } @else {
-          <span class="blank">{{ title().name }}</span>
-        }
+        <app-poster [title]="title()" />
       </a>
       <button
         type="button"
         class="save"
         [class.on]="saved()"
         [attr.aria-pressed]="saved()"
-        [attr.aria-label]="'On your watchlist: ' + title().name"
+        [attr.aria-label]="t('onWatchlist', { name: title().name })"
         [disabled]="busy()"
         (click)="toggle()"
       >
-        @if (saved()) {
-          <svg lucideBookmarkCheck [size]="20"></svg>
+        @if (busy()) {
+          <svg lucideLoaderCircle class="spin" [size]="20"></svg>
+        } @else if (saved()) {
+          <svg lucideBookmarkCheck [class.pop]="touched()" [size]="20"></svg>
         } @else {
-          <svg lucideBookmark [size]="20"></svg>
+          <svg lucideBookmark [class.pop]="touched()" [size]="20"></svg>
         }
       </button>
       @if (title().stars; as stars) {
         <span class="stars">
-          <svg lucideStar [size]="14"></svg> {{ stars }}<span class="visually-hidden"> of 5</span>
+          <svg lucideStar [size]="14"></svg> <span aria-hidden="true">{{ stars }}</span>
+          <span class="visually-hidden">{{ t('ofFive', { n: stars }) }}</span>
         </span>
       }
     </div>
     @if (caption()) {
       <a class="name" [routerLink]="['/titles', title().id]">{{ title().name }}</a>
-      <span class="meta">{{ title().year }}, {{ title().kind }}</span>
+      <span class="meta">{{ title().year }}</span>
+      <ul class="tags">
+        <li class="kind">{{ t(title().kind) }}</li>
+        @for (genre of title().genres.slice(0, 2); track genre) {
+          <li>{{ genreName(genre) }}</li>
+        }
+      </ul>
     }
     @if (reason(); as why) {
       <span class="reason">{{ why }}</span>
@@ -77,28 +98,12 @@ import { Api, TitleSummary } from '../../core/api';
       border-color: var(--accent);
       transform: translateY(-2px);
     }
-    .frame a,
-    img,
-    .blank {
+    .frame a {
       display: flex;
       width: 100%;
       height: 100%;
-    }
-    .frame a {
       color: inherit;
       text-decoration: none;
-    }
-    img {
-      object-fit: cover;
-    }
-    /* No poster: the name stands where it would be. */
-    .blank {
-      align-items: flex-end;
-      padding: 12px;
-      color: var(--ink-muted);
-      font-size: 1.25rem;
-      font-weight: 700;
-      line-height: 1.2;
     }
     .save {
       position: absolute;
@@ -115,7 +120,12 @@ import { Api, TitleSummary } from '../../core/api';
       background: var(--paper);
     }
     .save.on {
-      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .save:disabled {
+      opacity: 1;
     }
     .stars {
       position: absolute;
@@ -144,6 +154,27 @@ import { Api, TitleSummary } from '../../core/api';
     .name:hover {
       text-decoration: underline;
     }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 6px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .tags li {
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 0.75rem;
+      line-height: 20px;
+    }
+    .tags .kind {
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
     .meta,
     .reason {
       font-size: 0.875rem;
@@ -156,7 +187,12 @@ import { Api, TitleSummary } from '../../core/api';
   `,
 })
 export class TitleCard {
-  private readonly api = inject(Api);
+  private readonly bookmarks = inject(Bookmarks);
+  // The bounce answers a tap; it must not play just because a card appeared.
+  protected readonly touched = signal(false);
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  protected readonly genreName = this.i18n.genre;
   readonly title = input.required<TitleSummary>();
   readonly reason = input<string | null>(null);
   readonly caption = input(true);
@@ -166,8 +202,9 @@ export class TitleCard {
   protected toggle(): void {
     const next = !this.saved();
     this.busy.set(true);
-    this.api.setWatchlist(this.title().id, next).subscribe({
+    this.bookmarks.set(this.title(), next).subscribe({
       next: () => {
+        this.touched.set(true);
         this.saved.set(next);
         this.busy.set(false);
       },

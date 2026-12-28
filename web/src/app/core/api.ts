@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Language } from './i18n';
 
 export interface Answer {
   readonly reply: string;
@@ -8,6 +9,8 @@ export interface Answer {
   readonly options: readonly string[];
   /** Titles the reply lists, to draw as posters. */
   readonly cards: readonly Card[];
+  /** No model could answer. */
+  readonly unavailable?: boolean;
 }
 
 export interface Card extends TitleSummary {
@@ -17,6 +20,7 @@ export interface Card extends TitleSummary {
 export interface Account {
   readonly id: string;
   readonly name: string;
+  readonly language: Language;
   /** The last thing said, or the welcome. */
   readonly last: Answer;
 }
@@ -30,8 +34,9 @@ export interface TitleSummary {
   readonly stars: number | null;
   readonly verdict: 'liked' | 'disliked' | 'seen' | null;
   readonly in_watchlist: boolean;
-  /** Address of the poster image, when TMDB has one. */
+  /** Addresses of the images, when fanart.tv has them. */
   readonly poster: string | null;
+  readonly backdrop?: string | null;
 }
 
 export interface Review {
@@ -94,8 +99,8 @@ export class Api {
     return this.http.get<Account>('/api/session');
   }
 
-  createAccount(name: string): Observable<Account> {
-    return this.http.post<Account>('/api/account', { name });
+  createAccount(name: string, language: Language): Observable<Account> {
+    return this.http.post<Account>('/api/account', { name, language });
   }
 
   useAccount(id: string): Observable<Account> {
@@ -104,6 +109,10 @@ export class Api {
 
   leave(): Observable<unknown> {
     return this.http.delete('/api/session');
+  }
+
+  chooseLanguage(language: Language): Observable<unknown> {
+    return this.http.put('/api/account/language', { language });
   }
 
   send(text: string): Observable<Answer> {
@@ -138,6 +147,10 @@ export class Api {
   setWatchlist(id: string, listed: boolean): Observable<unknown> {
     const url = `/api/titles/${encodeURIComponent(id)}/watchlist`;
     return listed ? this.http.put(url, null) : this.http.delete(url);
+  }
+
+  watchlist(): Observable<readonly TitleSummary[]> {
+    return this.http.get<TitleSummary[]>('/api/watchlist');
   }
 
   home(): Observable<Home> {

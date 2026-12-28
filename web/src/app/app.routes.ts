@@ -18,6 +18,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/titles/catalogue-page').then((m) => m.CataloguePage),
   },
   {
+    path: 'watchlist',
+    canActivate: [needsAccount],
+    loadComponent: () => import('./features/watchlist/watchlist-page').then((m) => m.WatchlistPage),
+  },
+  {
     path: 'titles/:id',
     canActivate: [needsAccount],
     loadComponent: () => import('./features/titles/title-page').then((m) => m.TitlePage),
@@ -26,5 +31,12 @@ export const routes: Routes = [
     path: 'account',
     loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: 'unavailable',
+    loadComponent: () => import('./features/error/error-page').then((m) => m.ErrorPage),
+  },
+  {
+    path: '**',
+    loadComponent: () => import('./features/error/error-page').then((m) => m.ErrorPage),
+  },
 ];

@@ -14,7 +14,8 @@ class CataloguePages:
 
     def search(self, filters: Filters, cursor: str | None, limit: int) -> Page:
         ordered = sorted(self._library.titles(), key=lambda t: (-t.popularity, t.name, t.id))
-        return browse([(plain(t.name), t) for t in ordered], filters, cursor, limit)
+        searchable = [(" | ".join(plain(n) for n in t.names), t) for t in ordered]
+        return browse(searchable, filters, cursor, limit)
 
     def decades(self) -> tuple[int, ...]:
         return tuple(sorted({t.year // 10 * 10 for t in self._library.titles()}, reverse=True))

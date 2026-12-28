@@ -88,3 +88,17 @@ Titles, genres and people come from [Wikidata](https://www.wikidata.org) under
 
 [constitution](specs/constitution.md) · [requirements](specs/requirements.md) ·
 [design](specs/design.md) · [tasks](specs/tasks.md)
+
+## Languages and images
+
+The app speaks English, Spanish and Portuguese (Brazil): see [docs/languages.md](docs/languages.md).
+
+Posters and wallpapers come from [fanart.tv](https://fanart.tv). Put a free personal API key in
+`.env` as `FANART_API_KEY`, then run:
+
+```bash
+uv run nextwatch posters
+```
+
+Without a key, covers are drawn with the title's name.
+

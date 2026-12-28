@@ -8,27 +8,21 @@ from langchain_core.messages import AIMessage, SystemMessage
 from langgraph.runtime import Runtime
 
 from nextwatch.agent.errors import ModelUnavailable
-from nextwatch.agent.graph.state import ConversationState, Session
+from nextwatch.agent.graph.state import ConversationState, Session, language_of
 from nextwatch.agent.nodes.context import App
 from nextwatch.agent.prompts.curate import build_curate_prompt
-from nextwatch.agent.replies import (
-    AFTER_LIST,
-    ASK_TASTE,
-    NOTHING_LEFT,
-    STARTERS,
-    TASTE_QUESTION,
-    label,
-    line,
-    taste_summary,
-)
+from nextwatch.agent.prompts.languages import NAMES
+from nextwatch.agent.replies import label, line, option, starters, taste_question, taste_summary
 from nextwatch.agent.schemas.curation import Curation
 from nextwatch.agent.schemas.turn import Command, Option, Request
 from nextwatch.agent.schemas.understanding import Intent
+from nextwatch.agent.texts import text
 from nextwatch.domain.entities.taste import Taste
 from nextwatch.domain.entities.title import Title
 from nextwatch.domain.rules.for_you import Opinion, affinity
 from nextwatch.domain.rules.ranking import Ranked, rank
 from nextwatch.domain.value_objects.ids import UserId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.domain.value_objects.wishes import Wishes
 
 PICKS = 3
@@ -46,6 +40,7 @@ class Recommend:
         user_id = runtime.context.user_id
         request = state["request"]
         assert request, "routed here by a request"
+        language = language_of(state)
         wishes = request.wishes
         if request.intent is Intent.MORE:
             wishes = state.get("wishes", Wishes()).merged(wishes)
@@ -54,9 +49,9 @@ class Recommend:
         if self._knows_nothing(request, wishes, taste, ratings, state):
             return {
                 "asking": "taste",
-                "options": TASTE_QUESTION,
+                "options": taste_question(language),
                 "wishes": wishes,
-                "messages": [AIMessage(ASK_TASTE)],
+                "messages": [AIMessage(text("ask_taste", language))],
             }
         shown = state.get("shown", ())
         titles = self._app.library.titles()
@@ -69,10 +64,10 @@ class Recommend:
         if not ranked.titles:
             return {
                 "asking": "",
-                "options": STARTERS,
+                "options": starters(language),
                 "listed": (),
                 "wishes": wishes,
-                "messages": [AIMessage(NOTHING_LEFT)],
+                "messages": [AIMessage(text("nothing_left", language))],
             }
         picks = self._choose(user_id, state, ranked.titles, taste, wishes)
         listed = tuple(t.id for t, _ in picks)
@@ -84,10 +79,10 @@ class Recommend:
             "shown": (*shown, *listed),
             "focus": None,
             "options": (
-                *(Option(label(t), Command.DETAILS, t.id) for t, _ in picks),
-                Option("Something else", Command.MORE),
+                *(Option(label(t, language), Command.DETAILS, t.id) for t, _ in picks),
+                option("opt_more", language, Command.MORE),
             ),
-            "messages": [AIMessage(self._reply(ranked, picks))],
+            "messages": [AIMessage(self._reply(ranked, picks, language))],
         }
 
     def _knows_nothing(
@@ -137,9 +132,10 @@ class Recommend:
     ) -> list[tuple[Title, str]]:
         system = build_curate_prompt(
             candidates,
-            taste_summary(taste, self._app.library),
+            taste_summary(taste, self._app.library, language_of(state)),
             wishes.mood,
             self._relevant_reviews(user_id, candidates),
+            NAMES[language_of(state)],
         )
         try:
             curation = self._app.model.generate(
@@ -157,12 +153,12 @@ class Recommend:
             return [(title, "") for title in candidates[:PICKS]]
         return [(candidates[n - 1], reason) for n, reason in list(picks.items())[:PICKS]]
 
-    def _reply(self, ranked: Ranked, picks: Sequence[tuple[Title, str]]) -> str:
-        intro = "Here is what I suggest:"
+    def _reply(self, ranked: Ranked, picks: Sequence[tuple[Title, str]], language: Language) -> str:
+        intro = text("suggest", language)
         if ranked.relaxed:
-            intro = f"Nothing fits everything, so I set aside {ranked.relaxed}. The closest:"
+            intro = text("relaxed", language, what=text(ranked.relaxed, language))
         lines = [
-            f"{number}. {line(title)}" + (f"\n   {reason}" if reason else "")
+            f"{number}. {line(title, language)}" + (f"\n   {reason}" if reason else "")
             for number, (title, reason) in enumerate(picks, start=1)
         ]
-        return "\n".join([intro, *lines, AFTER_LIST])
+        return "\n".join([intro, *lines, text("after_list", language)])

@@ -3,7 +3,7 @@
 from catalogue import ALL, CHASE, NIGHT, ORBIT, ORBIT_AGAIN, SCREAM, title
 from nextwatch.domain.entities.review import points
 from nextwatch.domain.entities.taste import Taste
-from nextwatch.domain.rules.for_you import Opinion, for_you
+from nextwatch.domain.rules.for_you import Opinion, Reason, for_you
 from nextwatch.domain.value_objects.verdict import Verdict
 
 
@@ -19,7 +19,7 @@ def test_a_good_review_raises_titles_like_it_and_says_why() -> None:
 
     assert result.personal
     assert result.suggestions[0].title == ORBIT_AGAIN
-    assert result.suggestions[0].reason == "Because you gave Orbit 5 stars"
+    assert result.suggestions[0].reason == Reason("rated", title=ORBIT, stars=5)
     assert ORBIT not in [s.title for s in result.suggestions]
 
 
@@ -38,7 +38,7 @@ def test_stated_taste_is_used_before_any_review() -> None:
     result = for_you(ALL, Taste(liked_genres=frozenset({"thriller"})), {})
 
     assert result.personal
-    assert result.suggestions[0].reason == "Because you like thriller"
+    assert result.suggestions[0].reason == Reason("genre", genre="thriller")
 
 
 def test_knowing_nothing_offers_popular_titles_without_reasons() -> None:

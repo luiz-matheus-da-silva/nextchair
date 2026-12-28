@@ -24,6 +24,7 @@ class Understanding(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     intent: Intent
+    language: Literal["en", "es", "pt"] | None = None
     kind: Literal["movie", "series"] | None = None
     genres: list[str] = Field(default_factory=list)
     not_genres: list[str] = Field(default_factory=list)

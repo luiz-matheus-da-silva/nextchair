@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
+from nextwatch.domain.value_objects.language import Language
 
 
 class Kind(StrEnum):
@@ -35,8 +36,26 @@ class Title:
     genres: frozenset[str]
     credits: tuple[Credit, ...] = ()
     tmdb_id: int | None = None
-    # TMDB's path to the image, filled in after seeding.
+    tvdb_id: int | None = None
+    # Addresses of the images, filled in after seeding.
     poster: str | None = None
+    backdrop: str | None = None
+    # Empty where Wikidata has nothing in that language; English is shown then (FR-84).
+    name_es: str | None = None
+    name_pt: str | None = None
+    description_es: str | None = None
+    description_pt: str | None = None
+
+    def name_in(self, language: Language) -> str:
+        return {Language.ES: self.name_es, Language.PT: self.name_pt}.get(language) or self.name
+
+    def description_in(self, language: Language) -> str:
+        found = {Language.ES: self.description_es, Language.PT: self.description_pt}.get(language)
+        return found or self.description
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return tuple(n for n in (self.name, self.name_es, self.name_pt) if n)
 
     @property
     def person_ids(self) -> frozenset[PersonId]:

@@ -41,8 +41,12 @@ KINDS = {
 ANIMATED = {"Q202866", "Q29168811", "Q581714", "Q63952888"}
 
 
-# Where Wikidata records the TMDB ID, which is what posters are matched by (FR-70).
-TMDB_PROPERTY = {"movie": "P4947", "series": "P4983"}
+# The IDs fanart.tv looks images up by (FR-70): TMDB's for films, TheTVDB's for series.
+IMAGE_IDS = {"movie": ("tmdb", "P4947"), "series": ("tvdb", "P4835")}
+
+
+# The other languages the application speaks (FR-84). Wikidata's Brazilian label is preferred.
+LANGUAGES = {"es": ("es",), "pt": ("pt-br", "pt")}
 
 
 def query(text: str) -> list[dict[str, str]]:
@@ -126,6 +130,7 @@ def fetch(kind: str) -> list[dict[str, object]]:
                 "genres": set(),
                 "people": [],
                 "tmdb": None,
+                "tvdb": None,
             }
         for row in query(
             f"SELECT ?item ?label WHERE {{ VALUES ?item {{ {values} }} ?item wdt:P136 ?genre."
@@ -133,12 +138,24 @@ def fetch(kind: str) -> list[dict[str, object]]:
         ):
             if title := titles.get(short(row["item"])):
                 title["genres"].add(row["label"].lower())  # type: ignore[attr-defined]
+        field, prop = IMAGE_IDS[kind]
         for row in query(
-            f"SELECT ?item ?tmdb WHERE {{ VALUES ?item {{ {values} }}"
-            f" ?item wdt:{TMDB_PROPERTY[kind]} ?tmdb. }}"
+            f"SELECT ?item ?ident WHERE {{ VALUES ?item {{ {values} }} ?item wdt:{prop} ?ident. }}"
         ):
-            if (title := titles.get(short(row["item"]))) and row["tmdb"].isdigit():
-                title["tmdb"] = int(row["tmdb"])
+            if (title := titles.get(short(row["item"]))) and row["ident"].isdigit():
+                title[field] = int(row["ident"])
+        for language, tags in LANGUAGES.items():
+            for field, prop in (("name", "rdfs:label"), ("description", "schema:description")):
+                wanted = " ".join(f'"{tag}"' for tag in tags)
+                for row in query(
+                    f"SELECT ?item ?text ?tag WHERE {{ VALUES ?item {{ {values} }}"
+                    f" VALUES ?tag {{ {wanted} }} ?item {prop} ?text. FILTER(LANG(?text)=?tag) }}"
+                ):
+                    if title := titles.get(short(row["item"])):
+                        key = f"{field}_{language}"
+                        # The first tag listed wins, whatever order the rows arrive in.
+                        if row["tag"] == tags[0] or key not in title:
+                            title[key] = row["text"]
         for role, prop, limit in (("director", maker, 2), ("actor", "P161", 5)):
             for row in query(
                 f"SELECT ?item ?person ?name WHERE {{ VALUES ?item {{ {values} }}"

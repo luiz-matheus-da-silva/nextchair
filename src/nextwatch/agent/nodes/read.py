@@ -4,11 +4,12 @@ from typing import Any
 
 from nextwatch.agent.graph.state import ConversationState
 from nextwatch.agent.phrases import NO, YES, normalized
-from nextwatch.agent.replies import STARTERS
+from nextwatch.agent.replies import starters
 from nextwatch.agent.schemas.turn import Command, Option, Request
 from nextwatch.agent.schemas.understanding import Intent
 from nextwatch.domain.entities.title import Kind
 from nextwatch.domain.value_objects.ids import TitleId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.domain.value_objects.verdict import Verdict
 from nextwatch.domain.value_objects.wishes import Wishes
 
@@ -37,7 +38,8 @@ class ReadShortcut:
         if text.isdigit() and 0 < int(text) <= len(listed):
             return Option("", Command.DETAILS, listed[int(text) - 1])
         # The starting options work at any time, even before anything was said.
-        offered = (*state.get("options", ()), *STARTERS)
+        every_language = [o for language in Language for o in starters(language)]
+        offered = (*state.get("options", ()), *every_language)
         return next((o for o in offered if normalized(o.label) == text), None)
 
     def _request(self, option: Option) -> Request:

@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import insert
 from nextwatch.data.tables import person, title, title_genre, title_person
 from nextwatch.domain.entities.title import Credit, Kind, Role, Title
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
+from nextwatch.services.ports.artwork import Art
 
 
 class SqlCatalogRepository:
@@ -39,6 +40,12 @@ class SqlCatalogRepository:
                 credits=tuple(credits[row.id]),
                 tmdb_id=row.tmdb_id,
                 poster=row.poster,
+                backdrop=row.backdrop,
+                tvdb_id=row.tvdb_id,
+                name_es=row.name_es,
+                name_pt=row.name_pt,
+                description_es=row.description_es,
+                description_pt=row.description_pt,
             )
             for row in self._connection.execute(select(title))
         )
@@ -52,7 +59,19 @@ class SqlCatalogRepository:
                 index_elements=[title.c.id],
                 set_={
                     c: statement.excluded[c]
-                    for c in ("kind", "name", "year", "description", "popularity", "tmdb_id")
+                    for c in (
+                        "kind",
+                        "name",
+                        "year",
+                        "description",
+                        "popularity",
+                        "tmdb_id",
+                        "tvdb_id",
+                        "name_es",
+                        "name_pt",
+                        "description_es",
+                        "description_pt",
+                    )
                 },
             ),
             [
@@ -64,6 +83,11 @@ class SqlCatalogRepository:
                     "description": t.description,
                     "popularity": t.popularity,
                     "tmdb_id": t.tmdb_id,
+                    "tvdb_id": t.tvdb_id,
+                    "name_es": t.name_es,
+                    "name_pt": t.name_pt,
+                    "description_es": t.description_es,
+                    "description_pt": t.description_pt,
                 }
                 for t in titles
             ],
@@ -93,8 +117,11 @@ class SqlCatalogRepository:
                 ],
             )
 
-    def save_posters(self, posters: Mapping[TitleId, str]) -> None:
-        for title_id, path in posters.items():
+    def save_art(self, art: Mapping[TitleId, Art]) -> None:
+        for title_id, images in art.items():
+            # "" records that the question was asked and there was nothing.
             self._connection.execute(
-                update(title).where(title.c.id == title_id).values(poster=path)
+                update(title)
+                .where(title.c.id == title_id)
+                .values(poster=images.poster or "", backdrop=images.backdrop)
             )

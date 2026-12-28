@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 import { routes } from './app.routes';
+import { watchOutage } from './core/outage';
+import { Toasts } from './core/toasts';
 import { ChatStore } from './features/chat/chat.store';
 
 // The first load of the icon library takes several seconds under the test runner.
@@ -23,9 +25,17 @@ const ORBIT = {
   poster: null,
 };
 
+// What the test browser speaks is not the point of these tests.
+beforeEach(() => localStorage.setItem('language', 'en'));
+
 function setUp(...extra: Provider[]): HttpTestingController {
   TestBed.configureTestingModule({
-    providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), ...extra],
+    providers: [
+      provideRouter(routes),
+      provideHttpClient(withInterceptors([watchOutage])),
+      provideHttpClientTesting(),
+      ...extra,
+    ],
   });
   return TestBed.inject(HttpTestingController);
 }
@@ -36,7 +46,7 @@ async function open(url: string, last = { reply: 'Hello!', options: [] as string
   const harness = await RouterTestingHarness.create();
   const arriving = harness.navigateByUrl(url);
   const session = await vi.waitFor(() => http.expectOne('/api/session'));
-  session.flush({ id: '1', name: 'Rita', last });
+  session.flush({ id: '1', name: 'Rita', language: 'en', last });
   await arriving;
   return { http, harness };
 }
@@ -125,6 +135,66 @@ describe('web app', () => {
 
       const saved = http.expectOne('/api/titles/Q5/review');
       expect(saved.request.body).toEqual({ stars: 4, text: '' });
+    },
+    SLOW,
+  );
+
+  it(
+    'answers an unknown address with a 404 page',
+    async () => {
+      setUp();
+      const harness = await RouterTestingHarness.create('/nowhere');
+
+      expect(harness.routeNativeElement?.textContent).toContain('This page does not exist');
+    },
+    SLOW,
+  );
+
+  it(
+    'says so when the API is not running',
+    async () => {
+      const http = setUp();
+      const harness = await RouterTestingHarness.create();
+      const arriving = harness.navigateByUrl('/browse');
+      const session = await vi.waitFor(() => http.expectOne('/api/session'));
+      session.flush({}, { status: 504, statusText: 'Gateway Timeout' });
+      await arriving;
+      await vi.waitFor(() =>
+        expect(harness.routeNativeElement?.textContent).toContain('NextWatch is not responding'),
+      );
+    },
+    SLOW,
+  );
+
+  it(
+    'follows the language of the account',
+    async () => {
+      const http = setUp();
+      const harness = await RouterTestingHarness.create();
+      const arriving = harness.navigateByUrl('/chat');
+      const session = await vi.waitFor(() => http.expectOne('/api/session'));
+      const last = { reply: 'Olá!', options: ['Minha lista'], cards: [] };
+      session.flush({ id: '1', name: 'Rita', language: 'pt', last });
+      await arriving;
+      await harness.fixture.whenStable();
+
+      expect(harness.routeNativeElement?.textContent).toContain('Enviar');
+    },
+    SLOW,
+  );
+
+  it(
+    'lists what is saved and confirms a removal with a toast',
+    async () => {
+      const { http, harness } = await open('/watchlist');
+      const saved = { ...ORBIT, in_watchlist: true };
+      (await vi.waitFor(() => http.expectOne('/api/watchlist'))).flush([saved]);
+      await harness.fixture.whenStable();
+
+      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.save')!.click();
+      http.expectOne('/api/titles/Q5/watchlist').flush(null);
+
+      expect(TestBed.inject(Toasts).all()[0].text).toBe('Orbit was removed from your list');
     },
     SLOW,
   );

@@ -3,6 +3,7 @@ from typing import Protocol
 
 from nextwatch.domain.entities.title import Title
 from nextwatch.domain.value_objects.ids import TitleId
+from nextwatch.services.ports.artwork import Art
 
 
 class CatalogRepository(Protocol):
@@ -14,4 +15,4 @@ class CatalogRepository(Protocol):
         """Add or update titles. Nothing is removed, because ratings point at them."""
         ...
 
-    def save_posters(self, posters: Mapping[TitleId, str]) -> None: ...
+    def save_art(self, art: Mapping[TitleId, Art]) -> None: ...

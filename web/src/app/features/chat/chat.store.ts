@@ -1,8 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Answer, Api } from '../../core/api';
+import { I18n } from '../../core/i18n';
+import { outage } from '../../core/outage';
 import { Message } from './message';
-
-const UNREACHABLE = 'I could not be reached. Please try again in a moment.';
 
 /** Cards replace the numbered list, so only what comes before it stays as text. */
 function said({ reply, cards }: Answer): Message {
@@ -14,6 +15,8 @@ function said({ reply, cards }: Answer): Message {
 @Injectable({ providedIn: 'root' })
 export class ChatStore {
   private readonly api = inject(Api);
+  private readonly i18n = inject(I18n);
+  private readonly router = inject(Router);
   private readonly list = signal<readonly Message[]>([]);
   private readonly offered = signal<readonly string[]>([]);
   private readonly waiting = signal(false);
@@ -49,9 +52,14 @@ export class ChatStore {
     this.offered.set([]);
     this.waiting.set(true);
     this.api.send(text.trim()).subscribe({
-      next: (answer) => this.finish(said(answer), answer.options),
+      next: (answer) => {
+        this.finish(said(answer), answer.options);
+        if (answer.unavailable) {
+          void this.router.navigateByUrl(outage(this.router, 'ai', '/chat'));
+        }
+      },
       // The shortcuts stay, so that the answer can be tried again.
-      error: () => this.finish({ from: 'assistant', text: UNREACHABLE }, previous),
+      error: () => this.finish({ from: 'assistant', text: this.i18n.t('unreachable') }, previous),
     });
   }
 

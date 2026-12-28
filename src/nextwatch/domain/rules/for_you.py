@@ -4,6 +4,7 @@ import math
 from collections import Counter, defaultdict
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from typing import Literal
 
 from nextwatch.domain.entities.review import points
 from nextwatch.domain.entities.taste import Taste
@@ -31,10 +32,20 @@ class Opinion:
 
 
 @dataclass(frozen=True, slots=True)
+class Reason:
+    """Why a title is suggested. Channels put it into words, in the user's language."""
+
+    kind: Literal["rated", "genre", "people"]
+    title: Title | None = None
+    stars: int | None = None
+    genre: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class Suggestion:
     title: Title
     # None for a popular title offered when nothing is known.
-    reason: str | None = None
+    reason: Reason | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,7 +148,7 @@ def affinity(
     return {t.id: sum(p.value for p in profile.parts(t)) for t in catalogue}
 
 
-def _reason(part: _Part, rated: list[tuple[Title, Opinion]], taste: Taste) -> str:
+def _reason(part: _Part, rated: list[tuple[Title, Opinion]], taste: Taste) -> Reason:
     """Names the opinion or statement behind the largest part of the score (FR-62)."""
     kind, value = part.feature
     sharing = [
@@ -152,15 +163,10 @@ def _reason(part: _Part, rated: list[tuple[Title, Opinion]], taste: Taste) -> st
     ]
     if sharing:
         title, opinion = max(sharing, key=lambda s: (s[1].points, s[0].popularity, s[0].name))
-        gave = (
-            f"you gave {title.name} {opinion.stars} stars"
-            if opinion.stars
-            else f"you liked {title.name}"
-        )
-        return f"Because {gave}"
+        return Reason("rated", title=title, stars=opinion.stars)
     if kind == "genre" and value in taste.liked_genres:
-        return f"Because you like {value}"
-    return "Because it matches your favourite people"
+        return Reason("genre", genre=str(value))
+    return Reason("people")
 
 
 def _decade(title: Title) -> int:

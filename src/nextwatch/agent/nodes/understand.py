@@ -4,7 +4,7 @@ from typing import Any
 
 from langchain_core.messages import SystemMessage
 
-from nextwatch.agent.graph.state import ConversationState
+from nextwatch.agent.graph.state import ConversationState, language_of
 from nextwatch.agent.nodes.context import App
 from nextwatch.agent.prompts.understand import build_understand_prompt
 from nextwatch.agent.replies import label
@@ -14,11 +14,13 @@ from nextwatch.domain.entities.review import verdict_for
 from nextwatch.domain.entities.taste import TasteChange
 from nextwatch.domain.entities.title import Kind
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.domain.value_objects.verdict import Verdict
 from nextwatch.domain.value_objects.wishes import Wishes
 
 # Enough to follow "and something older?" without sending the whole history.
 RECENT_MESSAGES = 6
+SENTENCE = 3
 
 
 class Understand:
@@ -28,14 +30,18 @@ class Understand:
     def __call__(self, state: ConversationState) -> dict[str, Any]:
         library = self._app.library
         listed = state.get("listed", ())
-        shown = [label(t) for i in listed if (t := library.get(i))]
+        shown = [label(t, language_of(state)) for i in listed if (t := library.get(i))]
         system = build_understand_prompt(
             library.genres(), shown, state.get("asking", ""), state.get("summary", "")
         )
         said = self._app.model.generate(
             [SystemMessage(system), *state["messages"][-RECENT_MESSAGES:]], Understanding
         )
-        return {"request": self._checked(said, state)}
+        update: dict[str, Any] = {"request": self._checked(said, state)}
+        # A word or two ("ok", "Dune") says nothing about the language one speaks.
+        if said.language and len(state["messages"][-1].text.split()) >= SENTENCE:
+            update["language"] = Language(said.language)
+        return update
 
     def _checked(self, said: Understanding, state: ConversationState) -> Request:
         library = self._app.library

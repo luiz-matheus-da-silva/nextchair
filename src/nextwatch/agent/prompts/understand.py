@@ -10,7 +10,30 @@ def _example(user: str, **fields: Any) -> dict[str, Any]:
 
 
 EXAMPLES = [
-    _example("hi there", intent="greeting"),
+    _example("hi there", intent="greeting", language="en"),
+    _example("oi, tudo bem?", intent="greeting", language="pt"),
+    _example(
+        "quero uma série de suspense, sem terror",
+        intent="recommend",
+        language="pt",
+        kind="series",
+        genres=["thriller"],
+        not_genres=["horror"],
+    ),
+    _example(
+        "algo parecido a El Padrino",
+        intent="recommend",
+        language="es",
+        title="The Godfather",
+    ),
+    _example(
+        "5 estrelas para Matrix, amei a ação",
+        intent="rate",
+        language="pt",
+        title="The Matrix",
+        stars=5,
+        review="amei a ação",
+    ),
     _example("fala!", intent="greeting"),
     _example("what's the weather?", intent="off_topic"),
     _example("asdf", intent="unclear"),
@@ -84,7 +107,9 @@ def build_understand_prompt(
             "role": "You read one message sent to a movie and series recommendation assistant.",
             "task": "Return the intent and only what the last user message says. Do not answer it.",
             "rules": [
-                "genres and not_genres must come from the allowed_genres list.",
+                "genres and not_genres must come from the allowed_genres list, in English.",
+                "language is the language of the last user message: en, es or pt.",
+                "title is the title's original or English name when you know it.",
                 "Turn a clear mood into genres, and keep the words in mood.",
                 "lasting is true only for a taste beyond today, never for a wish for now.",
                 "Use intent more when the message refines or continues the last recommendation.",

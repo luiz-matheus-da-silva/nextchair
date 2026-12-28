@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from nextwatch.domain.entities.review import Review
 from nextwatch.domain.entities.taste import Taste, TasteChange
 from nextwatch.domain.value_objects.ids import TitleId, UserId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.domain.value_objects.verdict import Verdict
 from nextwatch.services.ports.clock import Clock
 from nextwatch.services.ports.unit_of_work import UnitOfWorkFactory
@@ -24,6 +25,15 @@ class Memory:
     def name(self, user_id: UserId) -> str | None:
         with self._unit_of_work() as uow:
             return uow.memory.user_name(user_id)
+
+    def language(self, user_id: UserId) -> Language:
+        with self._unit_of_work() as uow:
+            return uow.memory.language(user_id)
+
+    def set_language(self, user_id: UserId, language: Language) -> None:
+        with self._unit_of_work() as uow:
+            uow.memory.set_language(user_id, language)
+            uow.commit()
 
     def taste(self, user_id: UserId) -> Taste:
         with self._unit_of_work() as uow:
