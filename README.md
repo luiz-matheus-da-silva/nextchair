@@ -93,12 +93,18 @@ Titles, genres and people come from [Wikidata](https://www.wikidata.org) under
 
 The app speaks English, Spanish and Portuguese (Brazil): see [docs/languages.md](docs/languages.md).
 
-Images, synopses and cast photos come from [TMDB](https://www.themoviedb.org). Put your API Read
+Images, synopses, cast, scores, public reviews and where to watch come from [TMDB](https://www.themoviedb.org). Put your API Read
 Access Token in `.env` as `TMDB_API_TOKEN`, then run:
 
 ```bash
-uv run nextwatch posters
+uv run nextwatch posters          # new titles, and answers older than 7 days
+uv run nextwatch posters --days 0 # everything again
 ```
+
+Where to watch (Brazil, data from JustWatch) and scores change over time: run the command again
+now and then, or schedule it weekly, and restart the API afterwards. The list of titles filters by
+kind, genre, decade, streaming service, original language and score, and the chat understands
+requests such as "terror na netflix".
 
 Without a token, covers are drawn with the title's name. This product uses the TMDB API but is not
 endorsed or certified by TMDB. Titles, genres and people come from

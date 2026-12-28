@@ -96,6 +96,14 @@ taste_person = Table(
     Column("user_id", Uuid, primary_key=True),
     Column("person_id", Text, primary_key=True),
 )
+review_translation = Table(
+    "review_translation",
+    metadata,
+    Column("text_hash", Text, primary_key=True),
+    Column("language", Text, primary_key=True),
+    Column("translated", Text, nullable=False),
+    Column("created_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
+)
 title_source = Table(
     "title_source",
     metadata,

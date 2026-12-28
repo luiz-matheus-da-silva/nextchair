@@ -53,10 +53,15 @@ Priority: M (must), S (should), C (could).
 
 | ID | P | Requirement |
 |---|---|---|
+| FR-103 | S | A public review can be translated into the language on screen by an external service, on request, and the original shown again. A translation is kept and not asked for twice. |
+| NFR-10 | M | A call to another service is tried again after a passing failure when repeating it cannot change anything twice, and the user is told when it fails. |
+| FR-102 | S | Each screen has its own title, description and canonical address in the language on screen. A title's address carries its name. Only the screen reachable without an account asks to be indexed. |
+| FR-101 | S | On a wide screen, the list of titles and a title's page open the same conversation in a panel beside them, offering on a title's page to ask for something like it. Small screens keep the chat screen only. |
+| FR-100 | M | What the source says about a title, offers and score included, is asked again once it is older than a chosen age, seven days by default. An empty answer never replaces what was kept. |
 | FR-99 | M | The list of titles can also be filtered by streaming service, original language and minimum audience score, and ordered by popularity, score, year or name. A score counts for filtering and ordering only with 50 votes or more. |
 | FR-60 | M | A page lists every title, searchable by name and filtered by kind, genre and decade, loaded in pages, with the user's stars and watchlist state. |
 | FR-61 | M | "Recommended for you" ranks titles the user has not seen, from their reviews and taste, without a model call. |
-| FR-62 | M | Each of those says why, naming a review or taste it rests on. |
+| FR-62 | M | Each of those says why, naming a review or taste it rests on. When several liked titles explain the same reason, the one named varies across the list and from one visit to the next. |
 | FR-63 | M | With nothing known about the user it shows well-known titles and says they are not personal. With fewer than 3 reviews it asks for more. |
 
 ## Posters and redesign
@@ -65,6 +70,7 @@ Priority: M (must), S (should), C (could).
 |---|---|---|
 | FR-70 | M | Titles show a poster and, where there is one, a wallpaper from TMDB, matched by the TMDB (films) or TheTVDB (series) ID that Wikidata records, never by guessing from the name. Without one, a cover is drawn with the name. |
 | FR-71 | M | TMDB is credited, with its logo and notice, wherever its content is shown. Its images and texts are not sent to a model. |
+| FR-104 | M | Home has up to five rows of titles resembling ones the user gave 4 or 5 stars, each named for that title and its stars, drawn anew at each visit; sequels share one row. |
 | FR-72 | M | Home opens on the user's picks: a box to ask in words, the best pick with its reason, and rows of titles. |
 | FR-73 | M | Recommendations in the chat appear as poster cards that can be saved in place and opened to review. |
 | FR-74 | S | A title offers titles like it: by what the synopsis is about, shared makers and actors, and genres, each counting for more the rarer it is. |
@@ -105,7 +111,7 @@ Languages: English, Spanish and Portuguese (Brazil).
 
 | ID | Priority | Requirement |
 |---|---|---|
-| FR-90 | M | A page lists the user's reviews, the last written first, 20 at a time, each opening its title. |
+| FR-90 | M | A page lists the user's reviews, the last written first, 20 at a time, each opening its title, under the day it was written: today, yesterday, the weekday within the last week, otherwise the date. |
 | FR-91 | S | Titles list their directors (creators, for a series) and ten leading actors as TMDB has them, in billing order, with a photo or else an initial; without TMDB's, Wikidata's. |
 | FR-92 | S | A title shows TMDB's audience score out of 10 and, on its page, the number of votes, marked as TMDB's and apart from the user's stars. |
 
@@ -114,7 +120,7 @@ Languages: English, Spanish and Portuguese (Brazil).
 | ID | Priority | Requirement |
 |---|---|---|
 | FR-94 | M | Everything TMDB answers about a title is stored as received, apart from the catalogue. |
-| FR-95 | S | A title's page shows up to six public reviews from TMDB with author, date and score, clearly apart from the user's review: another colour, out of 10 and named TMDB. |
+| FR-95 | S | A title's page shows up to six public reviews from TMDB with author, date and score, clearly apart from the user's review: another colour, out of 10 and named TMDB. A long one is read in full in a dialog. Bold and italic are shown as written; links are shown as their words and nothing external is loaded. |
 
 ## Services and subjects
 

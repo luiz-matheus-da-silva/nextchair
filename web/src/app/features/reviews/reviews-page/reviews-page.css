@@ -8,6 +8,11 @@
 h1 {
   margin-bottom: 4px;
 }
+.day {
+  margin: 24px 0 8px;
+  color: var(--ink-muted);
+  font-size: 1rem;
+}
 .count {
   margin: 0 0 16px;
   color: var(--ink-muted);
@@ -74,7 +79,7 @@ strong {
 .score span span {
   color: var(--line-strong);
 }
-.score .filled {
+.score span .filled {
   color: var(--accent);
 }
 .filled svg {

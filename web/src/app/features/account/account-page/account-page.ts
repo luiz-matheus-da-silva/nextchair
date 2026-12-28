@@ -42,10 +42,8 @@ export class AccountPage {
       next: () => void this.router.navigateByUrl('/'),
       error: (failure: HttpErrorResponse) => {
         this.busy.set(false);
-        // Anything else is an outage, which has its own page.
-        if (failure.status === 404 || failure.status === 422) {
-          this.error.set('noAccount');
-        }
+        const unknown = failure.status === 404 || failure.status === 422;
+        this.error.set(unknown ? 'noAccount' : 'actionFailed');
       },
     });
   }

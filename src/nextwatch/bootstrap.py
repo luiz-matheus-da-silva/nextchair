@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from datetime import timedelta
 from typing import Any
 
 import uvicorn
@@ -30,15 +31,18 @@ from nextwatch.channels.api.app import Services, create_app
 from nextwatch.config import Settings
 from nextwatch.data import migrate
 from nextwatch.data.checkpoints import create_checkpoint_tables, open_checkpointer
+from nextwatch.data.mymemory import MyMemory
 from nextwatch.data.tmdb import Tmdb
 from nextwatch.data.unit_of_work import SqlUnitOfWork
 from nextwatch.domain.entities.title import Title
 from nextwatch.domain.value_objects.ids import UserId
 from nextwatch.observability import configure_logging
 from nextwatch.services.ports.clock import Clock, SystemClock
+from nextwatch.services.ports.translator import Translator
 from nextwatch.services.use_cases.artwork import fetch_artwork
 from nextwatch.services.use_cases.library import Library
 from nextwatch.services.use_cases.memory import Memory
+from nextwatch.services.use_cases.translation import ReviewTranslations
 
 
 def upgrade_database(settings: Settings) -> None:
@@ -55,11 +59,11 @@ def seed(settings: Settings, titles: Sequence[Title]) -> int:
     return len(titles)
 
 
-def posters(settings: Settings) -> int:
+def posters(settings: Settings, max_age: timedelta) -> int:
     if not settings.tmdb_api_token:
         raise SystemExit("Set TMDB_API_TOKEN in .env first. See .env.example.")
     engine = create_engine(settings.database_url.get_secret_value())
-    return fetch_artwork(Tmdb(settings.tmdb_api_token), lambda: SqlUnitOfWork(engine))
+    return fetch_artwork(Tmdb(settings.tmdb_api_token), lambda: SqlUnitOfWork(engine), max_age)
 
 
 def model_client(settings: Settings) -> ModelClient:
@@ -72,6 +76,7 @@ def build_services(
     model: ModelClient,
     clock: Clock,
     checkpointer: BaseCheckpointSaver[str],
+    translator: Translator | None = None,
 ) -> Services:
     def unit_of_work() -> SqlUnitOfWork:
         return SqlUnitOfWork(engine)
@@ -84,6 +89,7 @@ def build_services(
         chat=chat,
         library=library,
         memory=memory,
+        translations=ReviewTranslations(unit_of_work, translator or MyMemory()),
         reviews=Reviews(memory, model),
     )
 
@@ -129,8 +135,9 @@ def build_api(
     model: ModelClient,
     clock: Clock,
     checkpointer: BaseCheckpointSaver[str],
+    translator: Translator | None = None,
 ) -> FastAPI:
-    return create_app(build_services(engine, model, clock, checkpointer))
+    return create_app(build_services(engine, model, clock, checkpointer, translator))
 
 
 def serve_api(settings: Settings, port: int) -> None:

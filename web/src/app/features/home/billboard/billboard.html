@@ -5,7 +5,7 @@
     [style.--small]="'url(' + preview(wall) + ')'"
   ></div>
 }
-<a class="art" [routerLink]="['/titles', pick().id]" tabindex="-1" aria-hidden="true">
+<a class="art" [routerLink]="link(pick())" tabindex="-1" aria-hidden="true">
   <app-poster [title]="pick()" [large]="true" />
 </a>
 <div class="about">
@@ -40,7 +40,7 @@
     <p class="synopsis">{{ pick().synopsis }}</p>
   }
   <div class="actions">
-    <a class="primary" [routerLink]="['/titles', pick().id]">
+    <a class="primary" [routerLink]="link(pick())">
       <svg lucideInfo [size]="18"></svg> {{ t('details') }}
     </a>
     <button

@@ -21,6 +21,7 @@ import { Poster } from '../poster/poster';
 
 /** A poster with what is yours on it: your stars and a save button. */
 import { I18n } from '../../../core/i18n/i18n';
+import { titleLink } from '../../../core/seo/title-link';
 
 @Component({
   selector: 'app-title-card',
@@ -39,6 +40,7 @@ import { I18n } from '../../../core/i18n/i18n';
   styleUrl: './title-card.css',
 })
 export class TitleCard {
+  protected readonly link = titleLink;
   private readonly bookmarks = inject(Bookmarks);
   // The bounce answers a tap; it must not play just because a card appeared.
   protected readonly touched = signal(false);

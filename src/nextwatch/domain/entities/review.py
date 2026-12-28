@@ -1,6 +1,7 @@
 """A user's review of one title (FR-33, FR-34)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 
 from nextwatch.domain.value_objects.ids import TitleId
 from nextwatch.domain.value_objects.verdict import Verdict
@@ -35,6 +36,8 @@ class Review:
     # What the model read in the text (FR-35). Shown to the user, never treated as taste.
     praised: tuple[str, ...] = ()
     criticised: tuple[str, ...] = ()
+    # When it was last saved; set by storage, so it says nothing about what was written.
+    written_at: datetime | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         if not 1 <= self.stars <= 5:

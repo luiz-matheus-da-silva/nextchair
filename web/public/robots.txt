@@ -1,0 +1,3 @@
+# Private screens are kept out with a noindex tag, which only works if they may be fetched.
+User-agent: *
+Disallow: /api/

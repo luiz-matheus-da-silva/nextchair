@@ -1,0 +1,75 @@
+<div class="log" role="log" [attr.aria-label]="t('conversation')">
+  @for (message of chat.messages(); track $index) {
+    @let mine = message.from === 'customer';
+    <div class="turn" [class.mine]="mine">
+      @if (!mine) {
+        <img class="avatar" src="logo.svg" alt="" width="28" height="27" />
+      }
+      <app-message-bubble [text]="message.text" [mine]="mine" />
+    </div>
+    @if (message.cards?.length) {
+      <div class="cards">
+        @for (card of message.cards; track card.id) {
+          <app-title-card [title]="card" [reason]="card.reason" class="enter" />
+        }
+      </div>
+    }
+  }
+  @if (chat.busy()) {
+    <div class="turn">
+      <img class="avatar" src="logo.svg" alt="" width="28" height="27" />
+      <p class="typing">
+        <span class="visually-hidden">{{ t('typing') }}</span>
+        <i></i><i></i><i></i>
+      </p>
+    </div>
+  }
+  @if (about(); as name) {
+    @if (!chat.busy()) {
+      <div class="options">
+        <button type="button" class="quiet" (click)="chat.send(t('likeTitle', { title: name }))">
+          <svg lucideSparkles [size]="18"></svg>
+          {{ t('likeTitle', { title: name }) }}
+        </button>
+      </div>
+    }
+  }
+  @if (chat.messages().length <= 1 && !chat.busy()) {
+    <div class="starters">
+      @for (key of examples; track key) {
+        <button type="button" class="quiet" (click)="chat.send(t(key))">
+          <svg lucideSparkles [size]="20"></svg>
+          {{ t(key) }}
+        </button>
+      }
+    </div>
+  }
+  @if (chat.options().length) {
+    <div class="options" role="group" [attr.aria-label]="t('shortcuts')">
+      @for (option of chat.options(); track option) {
+        <button type="button" class="quiet" (click)="chat.send(option)">
+          <svg [lucideIcon]="iconFor(option)" [size]="18"></svg>
+          {{ option }}
+        </button>
+      }
+    </div>
+  }
+</div>
+<form (submit)="send($event, box)">
+  <label [attr.for]="field" class="visually-hidden">{{ t('message') }}</label>
+  <div class="composer">
+    <input
+      #box
+      [id]="field"
+      type="text"
+      maxlength="500"
+      autocomplete="off"
+      enterkeyhint="send"
+      [placeholder]="t('example')"
+    />
+    <button type="submit" [disabled]="chat.busy()">
+      <svg lucideSend [size]="18"></svg> <span>{{ t('send') }}</span>
+    </button>
+  </div>
+</form>
+<div #end></div>

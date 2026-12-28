@@ -27,21 +27,23 @@ from nextwatch.channels.api.schemas import (
     TitleDetail,
     TitlePage,
     TitleSummary,
+    Translation,
 )
 from nextwatch.domain.entities.title import Kind, Role, Title
+from nextwatch.domain.rules.because import Because
 from nextwatch.domain.rules.browse import Filters, Sort
-from nextwatch.domain.rules.for_you import Suggestion
+from nextwatch.domain.rules.for_you import Reason, Suggestion
 from nextwatch.domain.rules.names import plain
 from nextwatch.domain.value_objects.ids import TitleId, UserId
 from nextwatch.domain.value_objects.language import Language
+from nextwatch.services.ports.translator import TranslationFailed, TranslationQuota
 from nextwatch.services.use_cases.catalogue_pages import CataloguePages
 from nextwatch.services.use_cases.library import Library
 from nextwatch.services.use_cases.memory import Memory
+from nextwatch.services.use_cases.translation import ReviewTranslations
 
 # The image size that suits a card on a sharp screen.
 ROW_SIZE = 12
-# A reason needs this many titles to earn a row of its own.
-ROW_MINIMUM = 4
 MAX_KEYWORDS = 12
 
 
@@ -91,18 +93,18 @@ def _suggested(own: Mine, suggestion: Suggestion) -> Suggested:
 
 
 def _rows(
-    library: Library, own: Mine, suggestions: Sequence[Suggestion], personal: bool
+    library: Library,
+    own: Mine,
+    suggestions: Sequence[Suggestion],
+    personal: bool,
+    because: Sequence[Because],
 ) -> list[Row]:
     rows: list[tuple[str, list[Title]]] = []
     if personal:
         rows.append((text("row_picked", own.language), [s.title for s in suggestions[:ROW_SIZE]]))
-        reasons: dict[str, list[Title]] = {}
-        for s in suggestions:
-            if s.reason:
-                reasons.setdefault(wording(s.reason, own.language), []).append(s.title)
-        # With one reason for everything, its row would only repeat the first.
-        if len(reasons) > 1:
-            rows += [r for r in reasons.items() if len(r[1]) >= ROW_MINIMUM][:2]
+        for row in because:
+            why = Reason("rated", title=row.title, stars=row.stars)
+            rows.append((wording(why, own.language), list(row.similar)))
     listed = [t for i in own.watching if (t := library.get(TitleId(i)))]
     rows.append((text("row_watchlist", own.language), listed))
     popular = sorted(library.titles(), key=lambda t: (-t.popularity, t.name))
@@ -119,6 +121,7 @@ def title_routes(
     member: Callable[..., UserId],
     turns: "dict[UserId, Lock]",
     limit: RateLimit,
+    translations: ReviewTranslations,
 ) -> APIRouter:
     router = APIRouter()
     pages = CataloguePages(library, memory)
@@ -204,6 +207,22 @@ def title_routes(
     def one(title_id: str, user_id: Member) -> TitleDetail:
         return detail(user_id, found(title_id))
 
+    @router.get("/titles/{title_id}/reviews/{index}/translation")
+    def translated(title_id: str, index: int, language: Language, user_id: Member) -> Translation:
+        # The text is read here, never taken from the request: this is no translator for
+        # whatever someone sends.
+        reviews = library.public_reviews(found(title_id).id)
+        if not 0 <= index < len(reviews):
+            raise HTTPException(404, "There is no such review.")
+        limit.spend(str(user_id))
+        try:
+            return Translation(text=translations.translate(reviews[index].text, language))
+        # Below 500 on purpose: the app is working, something it depends on is not.
+        except TranslationQuota:
+            raise HTTPException(429, "Today's translations are used up.") from None
+        except TranslationFailed:
+            raise HTTPException(424, "The translator did not answer.") from None
+
     @router.get("/reviews")
     def reviewed(
         user_id: Member,
@@ -214,7 +233,12 @@ def title_routes(
         own = mine(user_id)
         return ReviewPage(
             items=[
-                ReviewedTitle(title=own.summary(title), stars=r.stars, text=r.text)
+                ReviewedTitle(
+                    title=own.summary(title),
+                    stars=r.stars,
+                    text=r.text,
+                    written_at=r.written_at,
+                )
                 for r in page
                 if (title := library.get(r.title_id))
             ],
@@ -275,7 +299,9 @@ def title_routes(
             personal=result.personal,
             reviews=len(own.stars),
             pick=_suggested(own, pick) if pick else None,
-            rows=_rows(library, own, [s for s in others if s], result.personal),
+            rows=_rows(
+                library, own, [s for s in others if s], result.personal, pages.because(user_id)
+            ),
         )
 
     return router

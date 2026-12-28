@@ -2,35 +2,38 @@
 @if (items(); as list) {
   @if (list.length) {
     <p class="count">{{ t('reviewCount', { n: total() }) }}</p>
-    <ul>
-      @for (item of list; track item.title.id) {
-        <li>
-          <a [routerLink]="['/titles', item.title.id]">
-            <span class="thumb" aria-hidden="true">
-              <app-poster [title]="item.title" />
-            </span>
-            <span class="about">
-              <strong>{{ item.title.name }}</strong>
-              <span class="facts">{{ t(item.title.kind) }} · {{ item.title.year }}</span>
-              <span class="score">
-                <span aria-hidden="true">
-                  @for (n of allStars; track n) {
-                    <span [class.filled]="n <= item.stars">
-                      <svg lucideStar [size]="16"></svg>
-                    </span>
-                  }
-                </span>
-                <span class="visually-hidden">{{ t('ofFive', { n: item.stars }) }}</span>
+    @for (day of days(); track day.label) {
+      <h2 class="day">{{ day.label }}</h2>
+      <ul>
+        @for (item of day.items; track item.title.id) {
+          <li>
+            <a [routerLink]="link(item.title)">
+              <span class="thumb" aria-hidden="true">
+                <app-poster [title]="item.title" />
               </span>
-              @if (item.text) {
-                <span class="said">{{ item.text }}</span>
-              }
-            </span>
-            <svg lucideChevronRight class="go" [size]="20"></svg>
-          </a>
-        </li>
-      }
-    </ul>
+              <span class="about">
+                <strong>{{ item.title.name }}</strong>
+                <span class="facts">{{ t(item.title.kind) }} · {{ item.title.year }}</span>
+                <span class="score">
+                  <span aria-hidden="true">
+                    @for (n of allStars; track n) {
+                      <span [class.filled]="n <= item.stars">
+                        <svg lucideStar [size]="16"></svg>
+                      </span>
+                    }
+                  </span>
+                  <span class="visually-hidden">{{ t('ofFive', { n: item.stars }) }}</span>
+                </span>
+                @if (item.text) {
+                  <span class="said">{{ item.text }}</span>
+                }
+              </span>
+              <svg lucideChevronRight class="go" [size]="20"></svg>
+            </a>
+          </li>
+        }
+      </ul>
+    }
     @if (cursor()) {
       <button type="button" class="quiet more" [disabled]="busy()" (click)="load()">
         @if (busy()) {

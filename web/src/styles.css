@@ -20,6 +20,8 @@
   --wide: 1200px;
   --bar: 64px;
   /* Height of the phone's tab bar; nothing on a wide screen. */
+  /* The width of the chat panel beside a page. */
+  --dock: 400px;
   --tabs: 0px;
 }
 
@@ -223,4 +225,14 @@ button:active:enabled {
 .enter {
   animation: arrive 240ms ease-out backwards;
   animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+/* The page behind a dialog stays where it was. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Every failure that is told in words is told in red. */
+[role='alert'] {
+  color: var(--danger);
 }

@@ -30,6 +30,12 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/reviews/reviews-page/reviews-page').then((m) => m.ReviewsPage),
   },
+  // The name after the ID is for people and search engines; the ID alone finds the title.
+  {
+    path: 'titles/:id/:slug',
+    canActivate: [needsAccount],
+    loadComponent: () => import('./features/titles/title-page/title-page').then((m) => m.TitlePage),
+  },
   {
     path: 'titles/:id',
     canActivate: [needsAccount],

@@ -1,0 +1,23 @@
+@if (offered()) {
+  @if (open()) {
+    <aside [attr.aria-label]="t('chat')">
+      <header>
+        <img src="logo.svg" alt="" width="28" height="27" />
+        <h2>{{ t('findTitle') }}</h2>
+        <button type="button" class="close" [attr.aria-label]="t('closePanel')" (click)="close()">
+          <svg lucideX [size]="20"></svg>
+        </button>
+      </header>
+      <div class="body">
+        @defer (on immediate) {
+          <app-conversation [compact]="true" [about]="about()" />
+        }
+      </div>
+    </aside>
+  } @else {
+    <button #trigger type="button" class="trigger" (click)="open.set(true)">
+      <svg lucideMessageCircle [size]="20"></svg>
+      {{ t('askPanel') }}
+    </button>
+  }
+}

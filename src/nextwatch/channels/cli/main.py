@@ -2,6 +2,7 @@
 
 import argparse
 from collections.abc import Sequence
+from datetime import timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -11,6 +12,9 @@ from nextwatch.channels.cli.seed_file import read_catalogue
 from nextwatch.config import Settings
 from nextwatch.domain.value_objects.ids import UserId
 
+# Where to watch and the scores change; a week is fresh enough for both.
+REFRESH_DAYS = 7
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="nextwatch")
@@ -18,7 +22,10 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("migrate", help="create or update the database tables")
     seed = commands.add_parser("seed", help="load movies and series")
     seed.add_argument("file", type=Path)
-    commands.add_parser("posters", help="fetch missing images, synopses and cast photos from TMDB")
+    posters = commands.add_parser("posters", help="fetch or renew what TMDB says about titles")
+    posters.add_argument(
+        "--days", type=int, default=REFRESH_DAYS, help="renew answers older than this (0: all)"
+    )
     api = commands.add_parser("api", help="serve the web chat's API on this computer")
     api.add_argument("--port", type=int, default=8000)
     chat = commands.add_parser("chat", help="talk to the assistant")
@@ -37,7 +44,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         bootstrap.serve_api(settings, arguments.port)
         return
     if arguments.command == "posters":
-        print(f"{bootstrap.posters(settings)} posters found.")
+        found = bootstrap.posters(settings, timedelta(days=arguments.days))
+        print(f"{found} titles updated. Restart the API to show them.")
     elif arguments.command == "migrate":
         bootstrap.upgrade_database(settings)
     else:

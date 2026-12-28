@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideChevronRight, LucideLoaderCircle, LucideStar } from '@lucide/angular';
 import { Api, ReviewedTitle } from '../../../core/api/api';
 import { I18n } from '../../../core/i18n/i18n';
 import { Poster } from '../../../shared/ui/poster/poster';
+import { byDay } from './by-day';
+import { titleLink } from '../../../core/seo/title-link';
 
 const STARS = [1, 2, 3, 4, 5];
 
-/** What you have said, the last written first. Each row opens the title (FR-90). */
+/** What you have said, the last written first, under the day it was written. Each row opens the title (FR-90). */
 @Component({
   selector: 'app-reviews-page',
   imports: [RouterLink, Poster, LucideChevronRight, LucideLoaderCircle, LucideStar],
@@ -16,14 +18,17 @@ const STARS = [1, 2, 3, 4, 5];
   styleUrl: './reviews-page.css',
 })
 export class ReviewsPage {
+  protected readonly link = titleLink;
   private readonly api = inject(Api);
-  protected readonly t = inject(I18n).t;
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
   protected readonly allStars = STARS;
   protected readonly items = signal<readonly ReviewedTitle[] | null>(null);
   protected readonly total = signal(0);
   protected readonly cursor = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  protected readonly days = computed(() => byDay(this.items() ?? [], this.i18n.language()));
 
   constructor() {
     this.load();

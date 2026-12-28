@@ -1,0 +1,188 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+/* The conversation starts next to the box where one types, and grows upwards. */
+.log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 16px;
+}
+.turn {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.turn.mine {
+  justify-content: flex-end;
+}
+.avatar {
+  flex: none;
+  margin-bottom: 10px;
+}
+/* Replies and what belongs to them line up past the avatar. */
+.cards,
+.options,
+.starters {
+  margin-left: 36px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+  margin-bottom: 16px;
+}
+.starters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 8px;
+  margin-bottom: 12px;
+}
+.starters button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 112px;
+  padding: 16px;
+  border-color: var(--line);
+  border-radius: var(--radius-card);
+  line-height: 1.35;
+  text-align: left;
+}
+.starters svg {
+  color: var(--accent);
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  animation: arrive 180ms ease-out;
+}
+.options button {
+  padding: 0 16px;
+  border-color: var(--line);
+  border-radius: 999px;
+}
+.options svg {
+  color: var(--accent);
+}
+.typing {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  animation: blink 1s ease-in-out infinite alternate;
+}
+.typing i:nth-of-type(2) {
+  animation-delay: 0.2s;
+}
+.typing i:nth-of-type(3) {
+  animation-delay: 0.4s;
+}
+@keyframes blink {
+  to {
+    opacity: 0.25;
+  }
+}
+form {
+  position: sticky;
+  bottom: var(--tabs);
+  padding: 12px 0 16px;
+  background: var(--paper);
+}
+.composer {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.composer:focus-within {
+  border-color: var(--accent);
+}
+.composer input {
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+}
+.composer input:focus-visible {
+  outline: none;
+}
+.composer button {
+  border-radius: 999px;
+}
+@media (max-width: 600px) {
+  .cards,
+  .options,
+  .starters {
+    margin-left: 0;
+  }
+  .starters {
+    grid-template-columns: 1fr;
+  }
+  .starters button {
+    flex-direction: row;
+    align-items: center;
+    min-height: 56px;
+  }
+  /* The arrow says it; the word stays for screen readers. */
+  .composer button {
+    width: 44px;
+    padding: 0;
+  }
+  .composer button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+:host(.compact) .cards,
+:host(.compact) .options,
+:host(.compact) .starters {
+  margin-left: 0;
+}
+:host(.compact) .starters {
+  grid-template-columns: 1fr;
+}
+:host(.compact) .starters button {
+  flex-direction: row;
+  align-items: center;
+  min-height: 56px;
+}
+:host(.compact) form {
+  background: var(--surface);
+}
+:host(.compact) .composer {
+  background: var(--paper);
+}
+:host(.compact) .composer button {
+  width: 44px;
+  padding: 0;
+}
+:host(.compact) .composer button span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

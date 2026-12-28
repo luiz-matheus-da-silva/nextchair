@@ -20,7 +20,10 @@ export class AppFooter {
     const accounts = inject(AccountStore);
     effect(() => {
       if (accounts.account()) {
-        api.facets().subscribe((facets) => this.posters.set(facets.posters));
+        api.facets().subscribe({
+          next: (facets) => this.posters.set(facets.posters),
+          error: () => undefined,
+        });
       }
     });
   }

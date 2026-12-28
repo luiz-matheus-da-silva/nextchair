@@ -1,5 +1,6 @@
 """What the API accepts and returns."""
 
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -97,6 +98,7 @@ class ReviewedTitle(BaseModel):
     title: TitleSummary
     stars: int
     text: str
+    written_at: datetime | None
 
 
 class ReviewPage(BaseModel):
@@ -114,6 +116,10 @@ class TitlePage(BaseModel):
 class ServiceOut(BaseModel):
     key: str
     name: str
+
+
+class Translation(BaseModel):
+    text: str
 
 
 class Facets(BaseModel):

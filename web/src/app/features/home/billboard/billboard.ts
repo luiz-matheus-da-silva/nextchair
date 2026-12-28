@@ -22,6 +22,7 @@ import { Suggested } from '../../../core/api/api';
 import { Bookmarks } from '../../../core/watchlist/bookmarks';
 import { I18n } from '../../../core/i18n/i18n';
 import { Poster, toneOf } from '../../../shared/ui/poster/poster';
+import { titleLink } from '../../../core/seo/title-link';
 
 /** The one pick the home page leads with (FR-72). */
 @Component({
@@ -43,6 +44,7 @@ import { Poster, toneOf } from '../../../shared/ui/poster/poster';
   styleUrl: './billboard.css',
 })
 export class Billboard {
+  protected readonly link = titleLink;
   protected readonly preview = preview;
   private readonly i18n = inject(I18n);
   private readonly bookmarks = inject(Bookmarks);

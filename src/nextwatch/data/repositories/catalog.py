@@ -1,15 +1,23 @@
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import Connection, delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 
-from nextwatch.data.tables import person, title, title_genre, title_person, title_source
+from nextwatch.data.tables import (
+    person,
+    review_translation,
+    title,
+    title_genre,
+    title_person,
+    title_source,
+)
 from nextwatch.domain.entities.offer import Offer, Way
 from nextwatch.domain.entities.public_review import PublicReview
 from nextwatch.domain.entities.title import Credit, Kind, Role, Synopsis, Title
-from nextwatch.domain.rules.clean import visible
+from nextwatch.domain.rules.clean import markup_only, visible
 from nextwatch.domain.rules.names import plain
 from nextwatch.domain.rules.services import service_key
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
@@ -189,13 +197,31 @@ class SqlCatalogRepository:
         return tuple(
             PublicReview(
                 author=visible(str(r.get("author") or ""))[:80],
-                text=visible(str(r.get("content") or "")).strip()[:MAX_PUBLIC_TEXT],
+                text=markup_only(visible(str(r.get("content") or ""))).strip()[:MAX_PUBLIC_TEXT],
                 score=(r.get("author_details") or {}).get("rating"),
                 written=str(r.get("created_at") or "")[:10],
                 url=url if (url := str(r.get("url") or "")).startswith(SOURCE_SITE) else "",
             )
             for r in found[:limit]
         )
+
+    def translation(self, text_hash: str, language: Language) -> str | None:
+        query = select(review_translation.c.translated).where(
+            review_translation.c.text_hash == text_hash,
+            review_translation.c.language == language.value,
+        )
+        return self._connection.execute(query).scalar()
+
+    def save_translation(self, text_hash: str, language: Language, translated: str) -> None:
+        row = insert(review_translation).values(
+            text_hash=text_hash, language=language.value, translated=translated
+        )
+        self._connection.execute(row.on_conflict_do_nothing())
+
+    def older_than(self, age: timedelta) -> Collection[TitleId]:
+        # Compared on the database's clock, which is the one that stamped the rows.
+        query = select(title_source.c.title_id).where(title_source.c.fetched_at < func.now() - age)
+        return {TitleId(row[0]) for row in self._connection.execute(query)}
 
     def save_art(self, art: Mapping[TitleId, Art]) -> None:
         for title_id, images in art.items():

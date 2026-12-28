@@ -90,6 +90,11 @@ export class Api {
     return this.http.get<ReviewPage>('/api/reviews', { params });
   }
 
+  translateReview(id: string, index: number, language: Language): Observable<{ text: string }> {
+    const url = `/api/titles/${encodeURIComponent(id)}/reviews/${index}/translation`;
+    return this.http.get<{ text: string }>(url, { params: { language } });
+  }
+
   home(): Observable<Home> {
     return this.http.get<Home>('/api/home');
   }

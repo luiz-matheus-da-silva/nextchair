@@ -82,6 +82,7 @@ export interface ReviewedTitle {
   readonly title: TitleSummary;
   readonly stars: number;
   readonly text: string;
+  readonly written_at: string | null;
 }
 
 export interface ReviewPage {

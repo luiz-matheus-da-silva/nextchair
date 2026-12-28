@@ -24,15 +24,11 @@
           }
         </div>
         <!-- TMDB's reviews are asked for in English. -->
-        <p lang="en" [class.clamp]="!open().has($index)">{{ review.text }}</p>
+        <p lang="en" class="clamp"><app-rich-text [text]="review.text" /></p>
         <div class="foot">
           @if (review.text.length > 240) {
-            <button
-              type="button"
-              [attr.aria-expanded]="open().has($index)"
-              (click)="toggle($index)"
-            >
-              {{ t(open().has($index) ? 'readLess' : 'readMore') }}
+            <button type="button" aria-haspopup="dialog" (click)="read(review)">
+              {{ t('readMore') }}
             </button>
           }
           @if (review.url) {
@@ -45,3 +41,51 @@
 } @else {
   <p class="none">{{ t('noPublicReviews') }}</p>
 }
+<dialog #dialog aria-labelledby="review-author" (click)="outside($event)">
+  @if (reading(); as review) {
+    <div class="box">
+      <header class="who">
+        <span class="initial" aria-hidden="true">{{ review.author.charAt(0).toUpperCase() }}</span>
+        <span class="name">
+          <strong id="review-author">{{ review.author }}</strong>
+          <span>{{ review.written | date: 'dd/MM/yyyy' }} · TMDB</span>
+        </span>
+        @if (review.score !== null) {
+          <span class="score">{{ review.score }}/10</span>
+        }
+        <button type="button" class="close" [attr.aria-label]="t('close')" (click)="close()">
+          <svg lucideX [size]="20"></svg>
+        </button>
+      </header>
+      <!-- Long text is scrolled with the keyboard too, so it can be focused. -->
+      @if (translatable()) {
+        <div class="tools">
+          @if (translated()) {
+            <button type="button" class="tool" (click)="original()">{{ t('seeOriginal') }}</button>
+            <span>{{ t('machineTranslation') }}</span>
+          } @else {
+            <button
+              type="button"
+              class="tool"
+              [disabled]="translating()"
+              (click)="translate(review)"
+            >
+              @if (translating()) {
+                <svg lucideLoaderCircle class="spin" [size]="18"></svg>
+              } @else {
+                <svg lucideLanguages [size]="18"></svg>
+              }
+              {{ t(translating() ? 'translating' : failure() ? 'tryAgain' : 'translate') }}
+            </button>
+          }
+          @if (failure(); as why) {
+            <p role="alert">{{ t(why) }}</p>
+          }
+        </div>
+      }
+      <div class="text" tabindex="0" [attr.lang]="translated() ? null : 'en'">
+        <app-rich-text [text]="translated() ?? review.text" />
+      </div>
+    </div>
+  }
+</dialog>

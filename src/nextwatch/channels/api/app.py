@@ -35,6 +35,7 @@ from nextwatch.domain.value_objects.ids import TitleId, UserId
 from nextwatch.domain.value_objects.language import Language
 from nextwatch.services.use_cases.library import Library
 from nextwatch.services.use_cases.memory import Memory
+from nextwatch.services.use_cases.translation import ReviewTranslations
 
 # The web chat keeps its own history. Taste and watchlist are shared with the terminal.
 THREAD_ID = "web"
@@ -58,6 +59,7 @@ class Services:
     library: Library
     memory: Memory
     reviews: Reviews
+    translations: ReviewTranslations
 
 
 CurrentUser = Annotated[UserId, Depends(current_user)]
@@ -146,7 +148,15 @@ def create_app(services: Services) -> FastAPI:
         return user_id
 
     app.include_router(
-        title_routes(services.library, services.memory, services.reviews, member, turns, limit)
+        title_routes(
+            services.library,
+            services.memory,
+            services.reviews,
+            member,
+            turns,
+            limit,
+            services.translations,
+        )
     )
 
     @app.get("/health")

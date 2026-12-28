@@ -4,6 +4,7 @@ import math
 from collections import Counter, defaultdict
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from random import Random
 from typing import Literal
 
 from nextwatch.domain.entities.review import points
@@ -19,6 +20,9 @@ STATED_TASTE = 2
 DIRECTOR_WEIGHT = 1.5
 ACTOR_WEIGHT = 0.5
 DECADE_WEIGHT = 0.5
+# How many liked titles take turns being named for one feature. Few enough that each still gathers
+# the titles a row of its own needs.
+NAMED_PER_FEATURE = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,8 +105,12 @@ class _Profile:
 
 
 def for_you(
-    catalogue: Collection[Title], taste: Taste, opinions: Mapping[TitleId, Opinion]
+    catalogue: Collection[Title],
+    taste: Taste,
+    opinions: Mapping[TitleId, Opinion],
+    chance: Random | None = None,
 ) -> ForYou:
+    """`chance` varies which liked title a reason names; without it the order is fixed."""
     by_id = {t.id: t for t in catalogue}
     rated = [(by_id[i], o) for i, o in opinions.items() if i in by_id]
     profile = _Profile(rated, taste, catalogue)
@@ -124,11 +132,11 @@ def for_you(
             scored.append((total + _popularity(title), title.name, title, best))
     if scored:
         scored.sort(key=lambda s: (-s[0], s[1]))
+        names = _Names(rated, taste, chance)
         return ForYou(
             True,
             tuple(
-                Suggestion(title, _reason(part, rated, taste))
-                for _, _, title, part in scored[:MAX_FOR_YOU]
+                Suggestion(title, names.reason(part)) for _, _, title, part in scored[:MAX_FOR_YOU]
             ),
         )
     popular = sorted(candidates, key=lambda t: (-t.popularity, t.name))[:MAX_FOR_YOU]
@@ -148,25 +156,50 @@ def affinity(
     return {t.id: sum(p.value for p in profile.parts(t)) for t in catalogue}
 
 
-def _reason(part: _Part, rated: list[tuple[Title, Opinion]], taste: Taste) -> Reason:
-    """Names the opinion or statement behind the largest part of the score (FR-62)."""
-    kind, value = part.feature
-    sharing = [
-        (title, opinion)
-        for title, opinion in rated
-        if opinion.points > 0
-        and (
-            (kind == "genre" and value in title.genres)
+class _Names:
+    """Puts a liked title to each reason, spreading the names over the list (FR-62)."""
+
+    def __init__(
+        self, rated: list[tuple[Title, Opinion]], taste: Taste, chance: Random | None
+    ) -> None:
+        liked = [(t, o) for t, o in rated if o.points > 0]
+        liked.sort(key=lambda s: (-s[1].points, -s[0].popularity, s[0].name))
+        if chance:
+            chance.shuffle(liked)
+        self._liked = liked
+        self._taste = taste
+        self._turns: dict[tuple[str, object], list[tuple[Title, Opinion]]] = {}
+        self._asked: Counter[tuple[str, object]] = Counter()
+        self._taken: set[TitleId] = set()
+
+    def reason(self, part: _Part) -> Reason:
+        """Names the opinion or statement behind the largest part of the score."""
+        kind, value = part.feature
+        turns = self._turns.get(part.feature)
+        if turns is None:
+            turns = self._turns[part.feature] = self._sharing(part.feature)
+        if turns:
+            title, opinion = turns[self._asked[part.feature] % len(turns)]
+            self._asked[part.feature] += 1
+            return Reason("rated", title=title, stars=opinion.stars)
+        if kind == "genre" and value in self._taste.liked_genres:
+            return Reason("genre", genre=str(value))
+        return Reason("people")
+
+    def _sharing(self, feature: tuple[str, object]) -> list[tuple[Title, Opinion]]:
+        kind, value = feature
+        sharing = [
+            (title, opinion)
+            for title, opinion in self._liked
+            if (kind == "genre" and value in title.genres)
             or (kind == "person" and value in title.person_ids)
             or (kind == "decade" and value == _decade(title))
-        )
-    ]
-    if sharing:
-        title, opinion = max(sharing, key=lambda s: (s[1].points, s[0].popularity, s[0].name))
-        return Reason("rated", title=title, stars=opinion.stars)
-    if kind == "genre" and value in taste.liked_genres:
-        return Reason("genre", genre=str(value))
-    return Reason("people")
+        ]
+        # A title no other reason has named yet goes first; the sort is otherwise stable.
+        sharing.sort(key=lambda s: s[0].id in self._taken)
+        chosen = sharing[:NAMED_PER_FEATURE]
+        self._taken.update(title.id for title, _ in chosen)
+        return chosen
 
 
 def _decade(title: Title) -> int:

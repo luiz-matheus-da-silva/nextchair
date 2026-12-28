@@ -167,6 +167,7 @@ class SqlMemoryRepository:
 
 def _review(row: Any) -> Review:
     return Review(
+        written_at=row.updated_at,
         title_id=TitleId(row.title_id),
         stars=row.stars,
         text=row.review or "",

@@ -31,3 +31,10 @@ main {
   margin: 0 auto;
   padding: 16px 16px 0;
 }
+/* Where there is room, the page moves over instead of being covered by the side panel. */
+@media (min-width: 1200px) {
+  main.beside {
+    max-width: none;
+    padding-right: calc(var(--dock) + 16px);
+  }
+}

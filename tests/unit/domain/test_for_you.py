@@ -1,9 +1,14 @@
 """FR-61 to FR-63, AC-08."""
 
+from collections import Counter
+from dataclasses import replace
+from random import Random
+
 from catalogue import ALL, CHASE, NIGHT, ORBIT, ORBIT_AGAIN, SCREAM, title
 from nextwatch.domain.entities.review import points
 from nextwatch.domain.entities.taste import Taste
 from nextwatch.domain.rules.for_you import Opinion, Reason, for_you
+from nextwatch.domain.value_objects.ids import TitleId
 from nextwatch.domain.value_objects.verdict import Verdict
 
 
@@ -74,3 +79,14 @@ def test_a_rare_genre_counts_more_than_a_common_one() -> None:
     result = for_you(catalogue, Taste(), {catalogue[0].id: Opinion(Verdict.LIKED, 5)})
 
     assert result.suggestions[0].title.name == "Western"
+
+
+def test_reasons_take_turns_between_the_liked_titles_that_explain_them() -> None:
+    first, second = ORBIT, replace(ORBIT, id=TitleId("second"), name="Second")
+    others = [replace(ORBIT, id=TitleId(f"o{n}"), name=f"Other {n}") for n in range(6)]
+    liked = {first.id: Opinion(Verdict.LIKED, 5), second.id: Opinion(Verdict.LIKED, 5)}
+
+    result = for_you([first, second, *others], Taste(), liked, Random(1))
+
+    named = [s.reason.title.id for s in result.suggestions if s.reason and s.reason.title]
+    assert Counter(named) == {first.id: 3, second.id: 3}

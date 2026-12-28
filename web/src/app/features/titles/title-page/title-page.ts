@@ -1,13 +1,14 @@
 import { preview } from '../../../shared/ui/images';
-import { Title } from '@angular/platform-browser';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
+import { Location } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -33,7 +34,11 @@ import { PublicReviews } from '../public-reviews/public-reviews';
 import { WhereToWatch } from '../where-to-watch/where-to-watch';
 
 /** One title, its watchlist button and the user's review (FR-33). */
+import { Viewing } from '../../chat/chat-dock/viewing';
+import { PageMeta } from '../../../core/seo/page-meta';
+import { titleLink } from '../../../core/seo/title-link';
 import { I18n } from '../../../core/i18n/i18n';
+import { Toasts } from '../../../core/notices/toasts';
 
 @Component({
   selector: 'app-title-page',
@@ -61,8 +66,8 @@ import { I18n } from '../../../core/i18n/i18n';
   styleUrl: './title-page.css',
 })
 export class TitlePage {
+  private readonly toasts = inject(Toasts);
   protected readonly preview = preview;
-  private readonly page = inject(Title);
   private readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
   protected readonly decimal = this.i18n.decimal;
@@ -77,6 +82,26 @@ export class TitlePage {
   protected readonly similar = signal<readonly TitleSummary[]>([]);
 
   constructor() {
+    const meta = inject(PageMeta);
+    const location = inject(Location);
+    effect(() => {
+      const title = this.title();
+      if (!title) return;
+      // The address takes the name in the language on screen, whichever link led here.
+      const path = titleLink(title).join('/');
+      if (location.path().split('?')[0] !== path) {
+        location.replaceState(path);
+      }
+      meta.set({
+        name: `${title.name} (${title.year})`,
+        description: title.synopsis || title.description,
+        path,
+        index: false,
+      });
+    });
+    const viewing = inject(Viewing);
+    effect(() => viewing.title.set(this.title()?.name ?? null));
+    inject(DestroyRef).onDestroy(() => viewing.title.set(null));
     // Following "More like this" changes the address while this page stays.
     inject(ActivatedRoute)
       .paramMap.pipe(
@@ -95,8 +120,11 @@ export class TitlePage {
   private reword(): void {
     const id = this.title()?.id;
     if (id) {
-      this.api.title(id).subscribe((title) => this.title.set(title));
-      this.api.similar(id).subscribe((similar) => this.similar.set(similar));
+      this.api.title(id).subscribe({
+        next: (title) => this.title.set(title),
+        error: () => this.toasts.show('error', this.t('actionFailed')),
+      });
+      this.loadSimilar(id);
     }
   }
 
@@ -105,13 +133,17 @@ export class TitlePage {
     this.similar.set([]);
     this.failed.set(false);
     this.api.title(id).subscribe({
-      next: (title) => {
-        this.title.set(title);
-        this.page.setTitle(`${title.name} · NextWatch`);
-      },
+      next: (title) => this.title.set(title),
       error: () => this.failed.set(true),
     });
-    this.api.similar(id).subscribe((similar) => this.similar.set(similar));
+    this.loadSimilar(id);
+  }
+
+  private loadSimilar(id: string): void {
+    this.api.similar(id).subscribe({
+      next: (similar) => this.similar.set(similar),
+      error: () => this.toasts.show('error', this.t('actionFailed')),
+    });
   }
 
   protected apply(title: TitleDetail): void {

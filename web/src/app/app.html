@@ -1,7 +1,8 @@
 <a class="skip" href="#main" (click)="skip($event, content)">{{ t('skip') }}</a>
 <app-header />
-<main #content id="main" tabindex="-1">
+<main #content id="main" tabindex="-1" [class.beside]="docked() && asking()">
   <router-outlet />
 </main>
+<app-chat-dock [offered]="docked()" [(open)]="asking" />
 <app-toast-host />
 <app-footer />

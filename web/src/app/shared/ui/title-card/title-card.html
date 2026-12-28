@@ -1,5 +1,5 @@
 <div class="frame">
-  <a [routerLink]="['/titles', title().id]" tabindex="-1" aria-hidden="true">
+  <a [routerLink]="link(title())" tabindex="-1" aria-hidden="true">
     <app-poster [title]="title()" />
   </a>
   <button
@@ -35,7 +35,7 @@
   }
 </div>
 @if (caption()) {
-  <a class="name" [routerLink]="['/titles', title().id]" [attr.title]="title().name">
+  <a class="name" [routerLink]="link(title())" [attr.title]="title().name">
     {{ title().name }}
   </a>
   <span class="meta">

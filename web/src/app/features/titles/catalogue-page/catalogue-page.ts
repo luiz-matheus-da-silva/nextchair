@@ -31,6 +31,7 @@ import { TitleCard } from '../../../shared/ui/title-card/title-card';
 
 /** Every title, searched and filtered (FR-60). */
 import { I18n } from '../../../core/i18n/i18n';
+import { Toasts } from '../../../core/notices/toasts';
 
 @Component({
   selector: 'app-catalogue-page',
@@ -56,6 +57,7 @@ import { I18n } from '../../../core/i18n/i18n';
   styleUrl: './catalogue-page.css',
 })
 export class CataloguePage {
+  private readonly toasts = inject(Toasts);
   private readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
   private readonly api = inject(Api);
@@ -85,7 +87,10 @@ export class CataloguePage {
   });
 
   constructor() {
-    this.api.facets().subscribe((facets) => this.facets.set(facets));
+    this.api.facets().subscribe({
+      next: (facets) => this.facets.set(facets),
+      error: () => this.toasts.show('error', this.t('actionFailed')),
+    });
     this.changed
       .pipe(
         debounce((wait) => timer(wait)),

@@ -2,9 +2,11 @@
 
 from collections import Counter
 from functools import cached_property
+from random import Random
 
 from nextwatch.domain.entities.offer import Way
 from nextwatch.domain.entities.title import Title
+from nextwatch.domain.rules.because import Because, because_rows
 from nextwatch.domain.rules.browse import Filters, Page, browse
 from nextwatch.domain.rules.for_you import ForYou, Opinion, for_you
 from nextwatch.domain.rules.names import plain
@@ -20,7 +22,8 @@ TITLES_FOR_LANGUAGE = 5
 
 
 class CataloguePages:
-    def __init__(self, library: Library, memory: Memory) -> None:
+    def __init__(self, library: Library, memory: Memory, chance: Random | None = None) -> None:
+        self._chance = chance or Random()
         self._library = library
         self._memory = memory
 
@@ -57,7 +60,23 @@ class CataloguePages:
         return tuple(code for code, n in counts.most_common() if code and n >= TITLES_FOR_LANGUAGE)
 
     def for_you(self, user_id: UserId) -> ForYou:
-        return for_you(self._library.titles(), self._memory.taste(user_id), self.opinions(user_id))
+        return for_you(
+            self._library.titles(),
+            self._memory.taste(user_id),
+            self.opinions(user_id),
+            self._chance,
+        )
+
+    def because(self, user_id: UserId) -> tuple[Because, ...]:
+        opinions = self.opinions(user_id)
+        rated = {
+            title: opinion.stars
+            for title_id, opinion in opinions.items()
+            if opinion.stars and (title := self._library.get(title_id))
+        }
+        avoided = self._memory.taste(user_id).avoided_genres
+        unwanted = set(opinions) | {t.id for t in self._library.titles() if t.genres & avoided}
+        return because_rows(rated, self._library.similarity(), unwanted, self._chance)
 
     def opinions(self, user_id: UserId) -> dict[TitleId, Opinion]:
         reviews = self._memory.reviews(user_id)
