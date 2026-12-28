@@ -1,0 +1,37 @@
+/* Tokens from specs/design.md, section 8. Components use these names, never raw colours. */
+:root {
+  --paper: #f5f2ec;
+  --surface: #ffffff;
+  --ink: #22262b;
+  --ink-soft: #4c535c;
+  --ink-muted: #636b74;
+  --line: #ddd7cc;
+  --line-strong: #8c857a;
+  --pole: #1f4e6b;
+  --pole-dark: #173c53;
+  --brass: #8a5a14;
+  --danger: #a3312a;
+  --success: #2e6844;
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --column: 723px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.5 'Source Sans 3', system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pole);
+  outline-offset: 2px;
+}
