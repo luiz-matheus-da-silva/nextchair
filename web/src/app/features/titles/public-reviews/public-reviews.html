@@ -1,0 +1,47 @@
+<header>
+  <h2><svg lucideUsers [size]="20"></svg> {{ t('publicSays') }}</h2>
+  @if (title().score; as score) {
+    <p class="total">
+      <strong>{{ decimal(score) }}</strong>
+      <span>/10 · {{ t('votes', { n: title().votes ?? 0 }) }} · TMDB</span>
+    </p>
+  }
+</header>
+@if (title().public_reviews?.length) {
+  <ul>
+    @for (review of title().public_reviews; track $index) {
+      <li>
+        <div class="who">
+          <span class="initial" aria-hidden="true">{{
+            review.author.charAt(0).toUpperCase()
+          }}</span>
+          <span class="name">
+            <strong>{{ review.author }}</strong>
+            <span>{{ review.written | date: 'dd/MM/yyyy' }}</span>
+          </span>
+          @if (review.score !== null) {
+            <span class="score">{{ review.score }}/10</span>
+          }
+        </div>
+        <!-- TMDB's reviews are asked for in English. -->
+        <p lang="en" [class.clamp]="!open().has($index)">{{ review.text }}</p>
+        <div class="foot">
+          @if (review.text.length > 240) {
+            <button
+              type="button"
+              [attr.aria-expanded]="open().has($index)"
+              (click)="toggle($index)"
+            >
+              {{ t(open().has($index) ? 'readLess' : 'readMore') }}
+            </button>
+          }
+          @if (review.url) {
+            <a [href]="review.url" target="_blank" rel="noopener">TMDB</a>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="none">{{ t('noPublicReviews') }}</p>
+}

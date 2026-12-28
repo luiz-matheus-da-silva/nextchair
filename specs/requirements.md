@@ -62,8 +62,8 @@ Priority: M (must), S (should), C (could).
 
 | ID | P | Requirement |
 |---|---|---|
-| FR-70 | M | Titles show a poster and, where there is one, a wallpaper from fanart.tv, matched by the TMDB (films) or TheTVDB (series) ID that Wikidata records, never by guessing from the name. Without one, a cover is drawn with the name. |
-| FR-71 | M | fanart.tv is credited wherever its images are shown. Its images are not sent to a model. |
+| FR-70 | M | Titles show a poster and, where there is one, a wallpaper from TMDB, matched by the TMDB (films) or TheTVDB (series) ID that Wikidata records, never by guessing from the name. Without one, a cover is drawn with the name. |
+| FR-71 | M | TMDB is credited, with its logo and notice, wherever its content is shown. Its images and texts are not sent to a model. |
 | FR-72 | M | Home opens on the user's picks: a box to ask in words, the best pick with its reason, and rows of titles. |
 | FR-73 | M | Recommendations in the chat appear as poster cards that can be saved in place and opened to review. |
 | FR-74 | S | A title offers titles like it: by what the synopsis is about, shared makers and actors, and genres, each counting for more the rarer it is. |
@@ -87,8 +87,47 @@ Languages: English, Spanish and Portuguese (Brazil).
 |---|---|---|
 | FR-76 | M | An unknown address, an unreachable API or an unavailable AI provider shows an error page that says which and offers a way on. |
 | FR-77 | M | A page lists the watchlist, the last saved first. |
-| FR-79 | M | A title's synopsis is the opening of its Wikipedia article, in the screen's language or else English, credited and linked. Without one, no synopsis is shown. |
+| FR-79 | M | A title's synopsis is TMDB's overview, in the screen's language or else English, with a link to the title's page there. Without one, no synopsis is shown. |
 | FR-78 | M | Changing the watchlist or a review confirms success or failure in a short notice; a removal can be undone. |
+
+## Safety
+
+| ID | Priority | Requirement |
+|---|---|---|
+| FR-85 | M | Control and invisible characters are removed from messages, reviews and names before use. |
+| FR-86 | M | Instructions to a model hold only fixed text and the genre list. Messages, reviews, summaries and catalogue text are sent apart, as data. |
+| FR-87 | M | A model's words are bounded and lose any link before they are stored or shown. |
+| FR-88 | M | Messages and reviews are limited to 20 a minute for an account and 60 for all; beyond that the request is refused with a time to wait. |
+| FR-89 | M | A keyboard or screen-reader user can skip to the content, knows each page by its title and is moved to the new content on navigation. A notice with an action stays until closed. |
+
+## My reviews and cast photos
+
+| ID | Priority | Requirement |
+|---|---|---|
+| FR-90 | M | A page lists the user's reviews, the last written first, 20 at a time, each opening its title. |
+| FR-91 | S | Titles list their directors (creators, for a series) and ten leading actors as TMDB has them, in billing order, with a photo or else an initial; without TMDB's, Wikidata's. |
+| FR-92 | S | A title shows TMDB's audience score out of 10 and, on its page, the number of votes, marked as TMDB's and apart from the user's stars. |
+
+## Public opinion and source data
+
+| ID | Priority | Requirement |
+|---|---|---|
+| FR-94 | M | Everything TMDB answers about a title is stored as received, apart from the catalogue. |
+| FR-95 | S | A title's page shows up to six public reviews from TMDB with author, date and score, clearly apart from the user's review: another colour, out of 10 and named TMDB. |
+
+## Services and subjects
+
+| ID | Priority | Requirement |
+|---|---|---|
+| FR-96 | M | A title's page shows where it can be watched in Brazil, by subscription, rent or purchase, as TMDB lists it, credited to JustWatch. |
+| FR-97 | M | A request may name a streaming service; only titles it includes are offered, and when none fits the reply says so. |
+| FR-98 | S | A request may name a subject; titles whose keywords mention it come first. Keywords are shown on the title's page and count in "More like this". |
+
+## Origin
+
+| ID | Priority | Requirement |
+|---|---|---|
+| FR-93 | M | A request may name the language titles were made in ("a Japanese film"). Only those are offered; when none fits, the reply says the language was given up. |
 
 ## Memory
 
@@ -139,7 +178,7 @@ Languages: English, Spanish and Portuguese (Brazil).
 
 ## Out of scope
 
-Streaming availability, real authentication, ratings or reviews from other users, training a recommendation model, and playing anything.
+Real authentication, reviews written by other users of this app (TMDB's public ones are only shown, FR-95), training a recommendation model, and playing anything.
 
 ## Data
 

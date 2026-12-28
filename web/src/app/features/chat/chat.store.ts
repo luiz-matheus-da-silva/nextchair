@@ -1,8 +1,9 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Answer, Api } from '../../core/api';
-import { I18n } from '../../core/i18n';
-import { outage } from '../../core/outage';
+import { Answer, Api } from '../../core/api/api';
+import { I18n } from '../../core/i18n/i18n';
+import { outage } from '../../core/errors/outage';
 import { Message } from './message';
 
 /** Cards replace the numbered list, so only what comes before it stays as text. */
@@ -59,7 +60,10 @@ export class ChatStore {
         }
       },
       // The shortcuts stay, so that the answer can be tried again.
-      error: () => this.finish({ from: 'assistant', text: this.i18n.t('unreachable') }, previous),
+      error: (error: HttpErrorResponse) => {
+        const why = error.status === 429 ? 'tooFast' : 'unreachable';
+        this.finish({ from: 'assistant', text: this.i18n.t(why) }, previous);
+      },
     });
   }
 

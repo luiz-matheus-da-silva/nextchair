@@ -1,0 +1,28 @@
+<h1>{{ t('myList') }}</h1>
+@if (failed()) {
+  <p role="alert">{{ t('titlesFailed') }}</p>
+  <button type="button" class="quiet" (click)="load()">{{ t('tryAgain') }}</button>
+} @else if (items(); as list) {
+  @if (list.length) {
+    <p class="hint">{{ t('titleCount', { n: list.length }) }}</p>
+    <div class="grid">
+      @for (title of list; track title.id) {
+        <app-title-card [title]="title" class="enter" [style.--i]="$index % 12" />
+      }
+    </div>
+  } @else {
+    <div class="empty">
+      <svg lucideBookmark [size]="48" [strokeWidth]="1.5"></svg>
+      <h2>{{ t('emptyList') }}</h2>
+      <p>{{ t('emptyListText') }}</p>
+      <a routerLink="/browse">{{ t('browseTitles') }}</a>
+    </div>
+  }
+} @else {
+  <p class="visually-hidden" role="status">{{ t('loading') }}</p>
+  <div class="grid">
+    @for (n of [1, 2, 3, 4]; track n) {
+      <div class="skeleton poster"></div>
+    }
+  </div>
+}

@@ -1,4 +1,4 @@
-import { Card } from '../../core/api';
+import { Card } from '../../core/api/api';
 
 export interface Message {
   readonly from: 'assistant' | 'customer';

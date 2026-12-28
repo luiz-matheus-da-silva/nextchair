@@ -15,11 +15,15 @@ class Wishes:
     year_to: int | None = None
     people: frozenset[PersonId] = frozenset()
     like_title: TitleId | None = None
+    original_language: str | None = None
+    # Service keys (FR-97) and subjects (FR-98).
+    services: frozenset[str] = frozenset()
+    topics: frozenset[str] = frozenset()
     # The user's own words, for the model that chooses. Code does not interpret them.
     mood: str | None = None
 
     def __post_init__(self) -> None:
-        for name in ("genres", "not_genres", "people"):
+        for name in ("genres", "not_genres", "people", "services", "topics"):
             object.__setattr__(self, name, frozenset(getattr(self, name)))
 
     @property
@@ -36,5 +40,8 @@ class Wishes:
             year_to=newer.year_to or self.year_to,
             people=newer.people or self.people,
             like_title=newer.like_title or self.like_title,
+            original_language=newer.original_language or self.original_language,
+            services=newer.services or self.services,
+            topics=newer.topics or self.topics,
             mood=newer.mood or self.mood,
         )

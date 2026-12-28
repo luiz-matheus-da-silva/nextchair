@@ -1,0 +1,35 @@
+<h1>{{ t('feelLike') }}</h1>
+<form (submit)="ask($event, box.value)">
+  <label for="ask" class="visually-hidden">{{ t('askLabel') }}</label>
+  <div class="row">
+    <input
+      #box
+      id="ask"
+      type="text"
+      maxlength="500"
+      autocomplete="off"
+      [placeholder]="t('example')"
+    />
+    <button type="submit"><svg lucideSend [size]="18"></svg> {{ t('ask') }}</button>
+  </div>
+</form>
+
+@if (home(); as h) {
+  @if (h.pick; as pick) {
+    <app-billboard [pick]="pick" [personal]="h.personal" [reviews]="h.reviews" />
+  }
+  @for (row of h.rows; track row.title) {
+    <app-title-row [heading]="row.title" [items]="row.items" />
+  }
+} @else if (failed()) {
+  <p role="alert">{{ t('homeFailed') }}</p>
+  <button type="button" class="quiet" (click)="load()">{{ t('tryAgain') }}</button>
+} @else {
+  <p class="visually-hidden" role="status">{{ t('loading') }}</p>
+  <div class="skeleton pick-skeleton"></div>
+  <div class="grid">
+    @for (n of [1, 2, 3, 4, 5]; track n) {
+      <div class="skeleton poster"></div>
+    }
+  </div>
+}

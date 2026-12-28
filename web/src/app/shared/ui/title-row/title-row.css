@@ -1,0 +1,21 @@
+:host {
+  display: block;
+  margin-top: 32px;
+}
+h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+.track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(132px, 38vw, 176px);
+  gap: 12px;
+  overflow-x: auto;
+  /* Room for the lifted card and its focus ring. */
+  padding: 4px 2px 12px;
+  scroll-snap-type: x proximity;
+}
+app-title-card {
+  scroll-snap-align: start;
+}

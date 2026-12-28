@@ -1,0 +1,19 @@
+<h2><svg lucideTv [size]="20"></svg> {{ t('whereToWatch') }}</h2>
+@for (group of groups(); track group.way) {
+  <h3>{{ t(group.way) }}</h3>
+  <ul>
+    @for (offer of group.offers; track offer.service) {
+      <li>
+        @if (offer.logo) {
+          <img [src]="offer.logo" alt="" width="36" height="36" loading="lazy" decoding="async" />
+        }
+        {{ offer.service }}
+      </li>
+    }
+  </ul>
+} @empty {
+  <p class="none">{{ t('noOffers') }}</p>
+}
+@if (groups().length) {
+  <p class="credit">{{ t('justWatch') }}</p>
+}

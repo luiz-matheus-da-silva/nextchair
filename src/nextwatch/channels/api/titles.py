@@ -1,7 +1,7 @@
 """Catalogue, reviews, watchlist, home and "for you" (FR-33, FR-60 to FR-74)."""
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from threading import Lock
 from typing import Annotated
 
@@ -10,12 +10,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from nextwatch.agent.reviews import Reviews
 from nextwatch.agent.texts import reason as wording
 from nextwatch.agent.texts import text
+from nextwatch.channels.api.limit import RateLimit
 from nextwatch.channels.api.schemas import (
     Facets,
     Home,
     NewReview,
+    OfferOut,
+    PublicReviewOut,
     Recommendations,
+    ReviewedTitle,
     ReviewOut,
+    ReviewPage,
     Row,
     Suggested,
     TitleDetail,
@@ -25,16 +30,18 @@ from nextwatch.channels.api.schemas import (
 from nextwatch.domain.entities.title import Kind, Role, Title
 from nextwatch.domain.rules.browse import Filters
 from nextwatch.domain.rules.for_you import Suggestion
+from nextwatch.domain.rules.names import plain
 from nextwatch.domain.value_objects.ids import TitleId, UserId
 from nextwatch.domain.value_objects.language import Language
 from nextwatch.services.use_cases.catalogue_pages import CataloguePages
-from nextwatch.services.use_cases.library import Library, plain
+from nextwatch.services.use_cases.library import Library
 from nextwatch.services.use_cases.memory import Memory
 
 # The image size that suits a card on a sharp screen.
 ROW_SIZE = 12
 # A reason needs this many titles to earn a row of its own.
 ROW_MINIMUM = 4
+MAX_KEYWORDS = 12
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -67,6 +74,8 @@ class Mine:
             in_watchlist=title.id in self.watching,
             poster=title.poster or None,
             backdrop=title.backdrop,
+            score=title.score,
+            votes=title.votes,
         )
 
 
@@ -108,6 +117,7 @@ def title_routes(
     reviews: Reviews,
     member: Callable[..., UserId],
     turns: "dict[UserId, Lock]",
+    limit: RateLimit,
 ) -> APIRouter:
     router = APIRouter()
     pages = CataloguePages(library, memory)
@@ -132,6 +142,10 @@ def title_routes(
             synopsis_url=summary.url if summary else None,
             directors=[c.name for c in title.credits if c.role is Role.DIRECTOR],
             cast=[c.name for c in title.credits if c.role is Role.ACTOR],
+            photos={c.name: c.photo for c in title.credits if c.photo},
+            offers=[OfferOut(**asdict(o)) for o in title.offers],
+            keywords=sorted(title.keywords)[:MAX_KEYWORDS],
+            public_reviews=[PublicReviewOut(**asdict(r)) for r in library.public_reviews(title.id)],
             review=ReviewOut(
                 stars=review.stars,
                 text=review.text,
@@ -174,9 +188,28 @@ def title_routes(
     def one(title_id: str, user_id: Member) -> TitleDetail:
         return detail(user_id, found(title_id))
 
+    @router.get("/reviews")
+    def reviewed(
+        user_id: Member,
+        cursor: Annotated[str | None, Query(max_length=80)] = None,
+        limit: Annotated[int, Query(ge=1, le=48)] = 20,
+    ) -> ReviewPage:
+        page, following, total = memory.review_page(user_id, cursor, limit)
+        own = mine(user_id)
+        return ReviewPage(
+            items=[
+                ReviewedTitle(title=own.summary(title), stars=r.stars, text=r.text)
+                for r in page
+                if (title := library.get(r.title_id))
+            ],
+            next_cursor=following,
+            total=total,
+        )
+
     @router.put("/titles/{title_id}/review")
     def save_review(title_id: str, new: NewReview, user_id: Member) -> TitleDetail:
         title = found(title_id)
+        limit.spend(str(user_id))
         with turns[user_id]:
             reviews.save(user_id, title.id, new.stars, new.text, memory.language(user_id))
         return detail(user_id, title)

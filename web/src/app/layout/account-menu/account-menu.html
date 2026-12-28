@@ -1,0 +1,24 @@
+@if (accounts.account(); as account) {
+  <button
+    type="button"
+    class="avatar"
+    popovertarget="account-menu"
+    [attr.aria-label]="t('account') + ': ' + account.name"
+  >
+    {{ account.name.charAt(0).toUpperCase() }}
+  </button>
+  <div id="account-menu" popover>
+    <p>{{ account.name }}</p>
+    <button type="button" (click)="copy(account.id)">
+      @if (copied()) {
+        <svg lucideCheck [size]="18"></svg>
+      } @else {
+        <svg lucideCopy [size]="18"></svg>
+      }
+      {{ t(copied() ? 'copied' : 'copyId') }}
+    </button>
+    <button type="button" (click)="leave()">
+      <svg lucideLogOut [size]="18"></svg> {{ t('switch') }}
+    </button>
+  </div>
+}

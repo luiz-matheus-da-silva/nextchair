@@ -23,7 +23,7 @@
   --tabs: 0px;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 960px) {
   :root {
     --tabs: 57px;
   }
@@ -35,11 +35,20 @@
   box-sizing: border-box;
 }
 
+/* A focused element is never left under the fixed bars. */
+html {
+  scroll-padding-top: calc(var(--bar) + 8px);
+  scroll-padding-bottom: calc(var(--tabs) + 88px);
+}
+
 body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 400 1rem/1.5 'Source Sans 3', system-ui, sans-serif;
+  font:
+    400 1rem/1.5 'Source Sans 3',
+    system-ui,
+    sans-serif;
 }
 
 :focus-visible {

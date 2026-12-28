@@ -59,6 +59,23 @@ class TitleSummary(BaseModel):
     in_watchlist: bool
     poster: str | None
     backdrop: str | None = None
+    # TMDB's audience score out of 10.
+    score: float | None = None
+    votes: int = 0
+
+
+class PublicReviewOut(BaseModel):
+    author: str
+    text: str
+    score: float | None
+    written: str
+    url: str
+
+
+class OfferOut(BaseModel):
+    service: str
+    way: str
+    logo: str | None
 
 
 class TitleDetail(TitleSummary):
@@ -68,7 +85,24 @@ class TitleDetail(TitleSummary):
     synopsis_url: str | None = None
     directors: list[str]
     cast: list[str]
+    # A photo's address, by the person's name.
+    photos: dict[str, str] = Field(default_factory=dict)
+    public_reviews: list[PublicReviewOut] = Field(default_factory=list)
+    offers: list[OfferOut] = Field(default_factory=list)
+    keywords: list[str] = Field(default_factory=list)
     review: ReviewOut | None
+
+
+class ReviewedTitle(BaseModel):
+    title: TitleSummary
+    stars: int
+    text: str
+
+
+class ReviewPage(BaseModel):
+    items: list[ReviewedTitle]
+    next_cursor: str | None
+    total: int
 
 
 class TitlePage(BaseModel):

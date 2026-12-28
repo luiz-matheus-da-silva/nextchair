@@ -1,0 +1,44 @@
+:host {
+  display: block;
+  margin-bottom: 32px;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+}
+h2 svg {
+  color: var(--accent);
+}
+h3 {
+  margin: 12px 0 8px;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Not links: shown as facts, so no border that invites a click. */
+li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+img {
+  border-radius: var(--radius-control);
+}
+.none,
+.credit {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}

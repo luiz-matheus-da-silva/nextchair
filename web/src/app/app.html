@@ -1,0 +1,7 @@
+<a class="skip" href="#main" (click)="skip($event, content)">{{ t('skip') }}</a>
+<app-header />
+<main #content id="main" tabindex="-1">
+  <router-outlet />
+</main>
+<app-toast-host />
+<app-footer />

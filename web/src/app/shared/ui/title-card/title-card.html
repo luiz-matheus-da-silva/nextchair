@@ -1,0 +1,57 @@
+<div class="frame">
+  <a [routerLink]="['/titles', title().id]" tabindex="-1" aria-hidden="true">
+    <app-poster [title]="title()" />
+  </a>
+  <button
+    type="button"
+    class="save"
+    [class.on]="saved()"
+    [attr.aria-pressed]="saved()"
+    [attr.aria-label]="t('onWatchlist', { name: title().name })"
+    [disabled]="busy()"
+    (click)="toggle()"
+  >
+    @if (busy()) {
+      <svg lucideLoaderCircle class="spin" [size]="20"></svg>
+    } @else if (saved()) {
+      <svg lucideBookmarkCheck [class.pop]="touched()" [size]="20"></svg>
+    } @else {
+      <svg lucideBookmark [class.pop]="touched()" [size]="20"></svg>
+    }
+  </button>
+  <span class="badge" [class.series]="title().kind === 'series'">
+    @if (title().kind === 'movie') {
+      <svg lucideFilm [size]="14"></svg>
+    } @else {
+      <svg lucideTv [size]="14"></svg>
+    }
+    {{ t(title().kind) }}
+  </span>
+  @if (title().stars; as stars) {
+    <span class="stars">
+      <svg lucideStar [size]="14"></svg> <span aria-hidden="true">{{ stars }}</span>
+      <span class="visually-hidden">{{ t('ofFive', { n: stars }) }}</span>
+    </span>
+  }
+</div>
+@if (caption()) {
+  <a class="name" [routerLink]="['/titles', title().id]" [attr.title]="title().name">
+    {{ title().name }}
+  </a>
+  <span class="meta">
+    {{ title().year }}
+    @if (title().score; as score) {
+      <span class="score" [attr.title]="t('tmdbScore', { score: decimal(score) })">
+        TMDB {{ decimal(score) }}
+      </span>
+    }
+  </span>
+  <ul class="tags">
+    @for (genre of title().genres.slice(0, 2); track genre) {
+      <li>{{ genreName(genre) }}</li>
+    }
+  </ul>
+}
+@if (reason(); as why) {
+  <span class="reason">{{ why }}</span>
+}

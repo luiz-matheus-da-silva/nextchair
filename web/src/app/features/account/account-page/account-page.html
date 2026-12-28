@@ -1,0 +1,26 @@
+<h1>{{ t('who') }}</h1>
+<p>{{ t('accountNote') }}</p>
+
+<form (submit)="create($event, name.value)">
+  <label for="name">{{ t('yourName') }}</label>
+  <div class="row">
+    <input #name id="name" type="text" maxlength="80" autocomplete="given-name" required />
+    <button type="submit" [disabled]="busy()">
+      <svg lucidePlay [size]="18"></svg> {{ t('start') }}
+    </button>
+  </div>
+</form>
+
+<form (submit)="use($event, id.value)">
+  <label for="id">{{ t('returnWithId') }}</label>
+  <div class="row">
+    <input #id id="id" type="text" autocomplete="off" required />
+    <button type="submit" class="quiet" [disabled]="busy()">
+      {{ t('continue') }} <svg lucideArrowRight [size]="18"></svg>
+    </button>
+  </div>
+</form>
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ t(message) }}</p>
+}

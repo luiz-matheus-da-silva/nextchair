@@ -55,6 +55,8 @@ TEXTS: dict[str, tuple[str, str, str]] = {
     ),
     "after_list": ("Pick a title for details, or tell me what to change.", "Elige un título para ver detalles o dime qué cambiar.", "Escolha um título para ver detalhes ou diga o que mudar."),
     "suggest": ("Here is what I suggest:", "Esto es lo que te sugiero:", "Aqui vão minhas sugestões:"),
+    "the service": ("the streaming service", "la plataforma", "a plataforma"),
+    "the language": ("the language", "el idioma", "o idioma"),
     "relaxed": (
         "Nothing fits everything, so I set aside {what}. The closest:",
         "Nada cumple todo, así que dejé de lado {what}. Lo más cercano:",

@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
+from nextwatch.domain.entities.offer import Offer, Way
+from nextwatch.domain.rules.services import service_key
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
 from nextwatch.domain.value_objects.language import Language
 
@@ -22,6 +24,8 @@ class Credit:
     person_id: PersonId
     name: str
     role: Role
+    # The address of their photo, when the image source has one (FR-91).
+    photo: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +59,14 @@ class Title:
     description_es: str | None = None
     description_pt: str | None = None
     synopses: tuple[Synopsis, ...] = ()
+    # The source's audience score out of 10, and how many voted (FR-92).
+    score: float | None = None
+    votes: int = 0
+    # The language it was made in, as two letters (FR-93).
+    original_language: str | None = None
+    # What it is about, in the source's English words (FR-98).
+    keywords: frozenset[str] = frozenset()
+    offers: tuple[Offer, ...] = ()
 
     def name_in(self, language: Language) -> str:
         return {Language.ES: self.name_es, Language.PT: self.name_pt}.get(language) or self.name
@@ -67,6 +79,11 @@ class Title:
         """In that language, else in English (FR-84)."""
         found = {s.language: s for s in self.synopses}
         return found.get(language) or found.get(Language.EN)
+
+    @property
+    def services(self) -> frozenset[str]:
+        """The services that include it, without paying for this title."""
+        return frozenset(service_key(o.service) for o in self.offers if o.way is Way.STREAM)
 
     @property
     def names(self) -> tuple[str, ...]:

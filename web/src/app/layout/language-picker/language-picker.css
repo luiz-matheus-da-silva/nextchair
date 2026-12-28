@@ -1,0 +1,51 @@
+/* No box of its own: the header's flex row lays the controls out. */
+:host {
+  display: contents;
+}
+.language {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+.language > svg {
+  position: absolute;
+  left: 12px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.language select {
+  padding: 0 8px 0 36px;
+  border-color: var(--line);
+  border-radius: 999px;
+}
+.code {
+  display: none;
+}
+/* Narrower than the labelled tabs need: they move to the bottom of the screen. */
+@media (max-width: 960px) {
+  /* The picker shows two letters; the whole list opens from them. */
+  .language {
+    width: 76px;
+    height: 44px;
+  }
+  .language select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+  }
+  .language:focus-within {
+    outline: 2px solid var(--accent);
+  }
+  .language {
+    justify-content: center;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .code {
+    display: block;
+    padding-left: 24px;
+    text-transform: uppercase;
+  }
+}

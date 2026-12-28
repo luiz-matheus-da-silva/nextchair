@@ -1,0 +1,111 @@
+<h1>{{ t('browse') }}</h1>
+<div class="toolbar">
+  <div class="search" [class.busy]="loading()">
+    @if (loading()) {
+      <svg lucideLoaderCircle class="icon spin" [size]="20"></svg>
+    } @else {
+      <svg lucideSearch class="icon" [size]="20"></svg>
+    }
+    <input
+      type="search"
+      maxlength="80"
+      [attr.aria-label]="t('search')"
+      [placeholder]="t('search')"
+      [value]="filters().q ?? ''"
+      (input)="set('q', value($event))"
+    />
+    @if (filters().q) {
+      <button
+        type="button"
+        class="clear"
+        [attr.aria-label]="t('clearSearch')"
+        (click)="set('q', '')"
+      >
+        <svg lucideX [size]="18"></svg>
+      </button>
+    }
+    <i class="progress" aria-hidden="true"></i>
+  </div>
+
+  <div class="segmented" role="group" [attr.aria-label]="t('type')">
+    @for (kind of kinds; track kind.value) {
+      <button
+        type="button"
+        [attr.aria-pressed]="(filters().kind ?? '') === kind.value"
+        (click)="set('kind', kind.value)"
+      >
+        @switch (kind.value) {
+          @case ('movie') {
+            <svg lucideFilm [size]="18"></svg>
+          }
+          @case ('series') {
+            <svg lucideTv [size]="18"></svg>
+          }
+          @default {
+            <svg lucideLayoutGrid [size]="18"></svg>
+          }
+        }
+        {{ t(kind.label) }}
+      </button>
+    }
+  </div>
+
+  <label class="choice">
+    <span class="visually-hidden">{{ t('genre') }}</span>
+    <svg lucideTags [size]="18"></svg>
+    <select (change)="set('genre', value($event))">
+      <option value="">{{ t('allGenres') }}</option>
+      @for (genre of genres(); track genre.value) {
+        <option [value]="genre.value" [selected]="filters().genre === genre.value">
+          {{ genre.label }}
+        </option>
+      }
+    </select>
+  </label>
+
+  <label class="choice">
+    <span class="visually-hidden">{{ t('decade') }}</span>
+    <svg lucideCalendar [size]="18"></svg>
+    <select (change)="set('decade', value($event))">
+      <option value="">{{ t('allDecades') }}</option>
+      @for (decade of facets().decades; track decade) {
+        <option [value]="decade" [selected]="filters().decade === '' + decade">
+          {{ decade }}s
+        </option>
+      }
+    </select>
+  </label>
+</div>
+
+<div class="summary">
+  <p class="hint" role="status">{{ status() }}</p>
+  @if (filtered()) {
+    <button type="button" class="link" (click)="clear()">{{ t('clearFilters') }}</button>
+  }
+</div>
+
+<div class="grid" [class.stale]="loading() && items().length">
+  @if (loading() && !items().length) {
+    @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+      <div class="skeleton poster"></div>
+    }
+  }
+  @for (title of items(); track title.id) {
+    <app-title-card [title]="title" class="enter" [style.--i]="$index % 24" />
+  }
+</div>
+@if (!loading() && !failed() && !items().length) {
+  <div class="empty"><svg lucideSearchX [size]="48" [strokeWidth]="1.5"></svg></div>
+}
+@if (failed()) {
+  <button type="button" class="quiet more" (click)="reload()">{{ t('tryAgain') }}</button>
+} @else if (cursor()) {
+  <button type="button" class="quiet more" [disabled]="loading()" (click)="more()">
+    @if (loading()) {
+      <svg lucideLoaderCircle class="spin" [size]="18"></svg>
+    } @else {
+      <svg lucideChevronDown [size]="18"></svg>
+    }
+    {{ t('showMore') }}
+  </button>
+}

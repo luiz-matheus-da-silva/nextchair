@@ -2,8 +2,9 @@
 
 from collections.abc import Mapping
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import Connection, delete, select, update
+from sqlalchemy import Connection, delete, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 
 from nextwatch.data.tables import (
@@ -100,16 +101,23 @@ class SqlMemoryRepository:
 
     def reviews(self, user_id: UserId) -> Mapping[TitleId, Review]:
         query = select(rating).where(rating.c.user_id == user_id, rating.c.stars.is_not(None))
-        return {
-            TitleId(r.title_id): Review(
-                title_id=TitleId(r.title_id),
-                stars=r.stars,
-                text=r.review or "",
-                praised=tuple(r.praised),
-                criticised=tuple(r.criticised),
-            )
-            for r in self._connection.execute(query)
-        }
+        return {TitleId(r.title_id): _review(r) for r in self._connection.execute(query)}
+
+    def review_page(
+        self, user_id: UserId, after: str | None, limit: int
+    ) -> tuple[tuple[Review, ...], str | None, int]:
+        mine = (rating.c.user_id == user_id, rating.c.stars.is_not(None))
+        total = self._connection.execute(select(func.count()).where(*mine)).scalar_one()
+        query = select(rating).where(*mine)
+        if key := _cursor(after):
+            # Continues from the last row seen, so that a new review never repeats one.
+            query = query.where(tuple_(rating.c.updated_at, rating.c.title_id) < key)
+        query = query.order_by(rating.c.updated_at.desc(), rating.c.title_id.desc())
+        rows = self._connection.execute(query.limit(limit + 1)).all()
+        more = len(rows) > limit
+        rows = rows[:limit]
+        following = f"{rows[-1].updated_at.isoformat()}|{rows[-1].title_id}" if more else None
+        return tuple(_review(r) for r in rows), following, total
 
     def save_review(self, user_id: UserId, review: Review, now: datetime) -> None:
         values = {
@@ -155,3 +163,22 @@ class SqlMemoryRepository:
     def erase(self, user_id: UserId) -> None:
         for table in (rating, watchlist, taste, taste_genre, taste_person):
             self._connection.execute(delete(table).where(table.c.user_id == user_id))
+
+
+def _review(row: Any) -> Review:
+    return Review(
+        title_id=TitleId(row.title_id),
+        stars=row.stars,
+        text=row.review or "",
+        praised=tuple(row.praised),
+        criticised=tuple(row.criticised),
+    )
+
+
+def _cursor(after: str | None) -> tuple[datetime, str] | None:
+    """An unreadable cursor starts from the beginning."""
+    moment, separator, title_id = (after or "").partition("|")
+    try:
+        return (datetime.fromisoformat(moment), title_id) if separator else None
+    except ValueError:
+        return None

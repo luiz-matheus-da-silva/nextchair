@@ -1,0 +1,34 @@
+<header>
+  <div class="bar">
+    <a class="brand" routerLink="/">
+      <img src="logo.svg" alt="" width="33" height="32" />NextWatch
+    </a>
+    @if (accounts.account()) {
+      <nav [attr.aria-label]="t('mainNav')">
+        <a
+          routerLink="/"
+          routerLinkActive="on"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ><svg lucideHouse [size]="20"></svg> {{ t('home') }}</a
+        >
+        <a routerLink="/browse" routerLinkActive="on" ariaCurrentWhenActive="page"
+          ><svg lucideLayoutGrid [size]="20"></svg> {{ t('browse') }}</a
+        >
+        <a routerLink="/chat" routerLinkActive="on" ariaCurrentWhenActive="page"
+          ><svg lucideMessageCircle [size]="20"></svg> {{ t('chat') }}</a
+        >
+        <a routerLink="/watchlist" routerLinkActive="on" ariaCurrentWhenActive="page"
+          ><svg lucideBookmark [size]="20"></svg> {{ t('myList') }}</a
+        >
+        <a routerLink="/reviews" routerLinkActive="on" ariaCurrentWhenActive="page"
+          ><svg lucideStar [size]="20"></svg> {{ t('reviewsTab') }}</a
+        >
+      </nav>
+    }
+    <div class="tools">
+      <app-language-picker />
+      <app-account-menu />
+    </div>
+  </div>
+</header>

@@ -78,6 +78,9 @@ BOILERPLATE = frozenset(
 )
 
 
+KEYWORD_WEIGHT = 3
+
+
 class Similarity:
     """Built once for a catalogue; comparing two titles is then cheap."""
 
@@ -128,11 +131,13 @@ def _words(title: Title) -> list[str]:
     text = f"{title.description} {synopsis.text if synopsis else ''}"
     # A title's own name is in its synopsis and says nothing about what else is like it.
     own = set(re.findall(r"[a-z]+", title.name.casefold()))
-    return [
+    words = [
         word
         for word in re.findall(r"[a-z]{3,}", text.casefold())
         if word not in BOILERPLATE and word not in own
     ]
+    # People chose the keywords to say what a title is about, so each counts several times.
+    return words + [f"keyword:{k}" for k in title.keywords] * KEYWORD_WEIGHT
 
 
 def _unit(counts: Counter[str], rare: dict[str, float]) -> dict[str, float]:

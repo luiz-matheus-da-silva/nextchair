@@ -1,0 +1,61 @@
+:host {
+  --tone: #5a4522;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--tone), var(--surface) 75%);
+}
+:host([data-tone='1']) {
+  --tone: #1f4a4a;
+}
+:host([data-tone='2']) {
+  --tone: #5c2f24;
+}
+:host([data-tone='3']) {
+  --tone: #24405c;
+}
+:host([data-tone='4']) {
+  --tone: #3f4a26;
+}
+picture {
+  display: contents;
+}
+img {
+  /* The preview shows here until the full image has arrived. */
+  background-size: cover;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mark {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  width: 48%;
+  height: auto;
+  transform: translateX(-50%);
+  color: var(--ink);
+  opacity: 0.18;
+}
+.name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  position: relative;
+  padding: 12px;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+/* The large cover has room for the whole name. */
+:host(.large) .name {
+  white-space: normal;
+  padding: 20px;
+  font-size: 1.75rem;
+}

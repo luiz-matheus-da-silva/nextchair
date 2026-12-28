@@ -1,0 +1,159 @@
+:host {
+  display: block;
+  padding-bottom: 24px;
+}
+/* The filters stay in reach while the grid scrolls under them. */
+.toolbar {
+  position: sticky;
+  top: var(--bar);
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) auto 190px 170px;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--paper);
+}
+.search {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+}
+.search input {
+  width: 100%;
+  padding: 0 44px 0 40px;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.icon {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.busy .icon {
+  color: var(--accent);
+}
+.clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+}
+.clear:hover:enabled {
+  background: transparent;
+  color: var(--ink);
+}
+/* A light running along the field while the search is out. */
+.progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0;
+}
+.busy .progress {
+  opacity: 1;
+  animation: sweep 900ms ease-in-out infinite;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.segmented {
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.segmented button {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+}
+.segmented button:hover:enabled {
+  background: var(--line);
+  color: var(--ink);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.choice {
+  position: relative;
+  margin: 0;
+}
+.choice svg {
+  position: absolute;
+  top: 13px;
+  left: 12px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.choice select {
+  width: 100%;
+  padding-left: 38px;
+}
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.summary p {
+  margin: 0;
+}
+.link {
+  padding: 0 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+}
+.link:hover:enabled {
+  background: transparent;
+  text-decoration: underline;
+}
+.grid {
+  transition: opacity 150ms ease-out;
+}
+/* Old results dim until the new ones arrive. */
+.grid.stale {
+  opacity: 0.45;
+}
+.empty {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+  color: var(--line-strong);
+}
+.more {
+  display: flex;
+  margin: 16px auto 0;
+}
+@media (max-width: 800px) {
+  .toolbar {
+    position: static;
+    grid-template-columns: 1fr 1fr;
+  }
+  .search,
+  .segmented {
+    grid-column: 1 / -1;
+  }
+}

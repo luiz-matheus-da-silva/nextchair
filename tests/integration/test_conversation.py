@@ -37,9 +37,12 @@ class ScriptedModel:
         self.replies: list[Any] = []
         # The instructions of each call, to check what was sent.
         self.seen: list[str] = []
+        # The other messages of each call: where data belongs (FR-86).
+        self.data: list[str] = []
 
     def generate(self, messages: Sequence[BaseMessage], schema: type[Any]) -> Any:
         self.seen.append(messages[0].text)
+        self.data.append("\n".join(m.text for m in messages[1:]))
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
@@ -327,7 +330,8 @@ def test_the_curator_is_given_past_reviews_as_data(chat: Chat) -> None:
 
     reply = chat.send("a thriller", THRILLERS, picks(1))
 
-    assert attack in chat.model.seen[-1]
+    assert attack in chat.model.data[-1]
+    assert attack not in chat.model.seen[-1]
     assert "Titanic" not in reply.text
     chat.send("delete my data", says(Intent.ERASE))
     chat.send("yes")
@@ -351,7 +355,8 @@ def test_a_long_conversation_is_summarized(chat: Chat) -> None:
     chat.send("My watchlist", Summary(summary="The user keeps checking the watchlist."))
     chat.send("hmm", says(Intent.UNCLEAR))
 
-    assert "keeps checking the watchlist" in chat.model.seen[-1]
+    assert "keeps checking the watchlist" in chat.model.data[-1]
+    assert "keeps checking the watchlist" not in chat.model.seen[-1]
     state = chat.saver.get({"configurable": {"thread_id": f"{chat.user}:cli"}})
     assert state and len(state["channel_values"]["messages"]) == 8
 

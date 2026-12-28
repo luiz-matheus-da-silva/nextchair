@@ -1,23 +1,16 @@
 """The catalogue, loaded once, and title and person names resolved against it."""
 
-import re
-import unicodedata
 from collections.abc import Sequence
 
+from nextwatch.domain.entities.public_review import PublicReview
 from nextwatch.domain.entities.title import Title
+from nextwatch.domain.rules.names import plain
 from nextwatch.domain.rules.similar import Similarity
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
 from nextwatch.services.ports.unit_of_work import UnitOfWorkFactory
 
 MAX_MATCHES = 4
-
-
-def plain(name: str) -> str:
-    """Lower case, no accents or punctuation, no leading "the"."""
-    text = unicodedata.normalize("NFKD", name.casefold())
-    text = "".join(c for c in text if not unicodedata.combining(c))
-    text = " ".join(re.sub(r"[^a-z0-9 ]", " ", text).split())
-    return text.removeprefix("the ")
+PUBLIC_REVIEWS = 6
 
 
 class Library:
@@ -25,6 +18,8 @@ class Library:
         self._unit_of_work = unit_of_work
         self._titles: tuple[Title, ...] = ()
         self._similarity: Similarity | None = None
+        self._by_id: dict[TitleId, Title] = {}
+        self._genres: tuple[str, ...] = ()
 
     def titles(self) -> Sequence[Title]:
         # The catalogue changes only when it is seeded, so it is read once per process.
@@ -40,10 +35,19 @@ class Library:
         return self._similarity
 
     def get(self, title_id: TitleId) -> Title | None:
-        return next((t for t in self.titles() if t.id == title_id), None)
+        if not self._by_id:
+            self._by_id = {t.id: t for t in self.titles()}
+        return self._by_id.get(title_id)
+
+    def public_reviews(self, title_id: TitleId) -> Sequence[PublicReview]:
+        # Read when asked: long texts have no place in the catalogue held in memory.
+        with self._unit_of_work() as uow:
+            return uow.catalog.public_reviews(title_id, PUBLIC_REVIEWS)
 
     def genres(self) -> tuple[str, ...]:
-        return tuple(sorted({genre for t in self.titles() for genre in t.genres}))
+        if not self._genres:
+            self._genres = tuple(sorted({genre for t in self.titles() for genre in t.genres}))
+        return self._genres
 
     def find(self, name: str) -> tuple[Title, ...]:
         """Exact name first, otherwise names containing it, best known first (FR-32)."""

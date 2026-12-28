@@ -1,0 +1,12 @@
+<label class="language">
+  <span class="visually-hidden">{{ t('language') }}</span>
+  <svg lucideGlobe [size]="18"></svg>
+  <select (change)="choose($event)">
+    @for (code of languages; track code) {
+      <option [value]="code" [selected]="code === i18n.language()">
+        {{ names[code] }}
+      </option>
+    }
+  </select>
+  <span class="code" aria-hidden="true">{{ i18n.language() }}</span>
+</label>

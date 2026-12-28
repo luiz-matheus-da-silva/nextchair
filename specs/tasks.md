@@ -46,7 +46,7 @@ One at a time. Write the test from the requirement, then the code.
 - [x] T41 Structured logs (NFR-08)
 
 ## M8 Posters and redesign
-- [ ] T80 Image IDs, fanart.tv posters and wallpapers, credit (FR-70, FR-71): built, not yet run against the real service
+- [x] T80 TMDB images, synopses, cast photos and credit (FR-70, FR-71, FR-79, FR-91)
 - [x] T81 App shell: navigation, widths, poster card (FR-75)
 - [x] T82 Home with rows (FR-72)
 - [x] T83 Browse and title pages (FR-74)
@@ -65,3 +65,11 @@ One at a time. Write the test from the requirement, then the code.
 - [x] T96 My list page (FR-77)
 - [x] T97 Notices and save animation (FR-78)
 - [x] T98 Synopses from Wikipedia (FR-79)
+
+## M11 Safety, accessibility and speed
+
+- [x] T99 Clean input and output, data apart from instructions, rate limit (FR-85 to FR-88)
+- [x] T100 Skip link, page titles, focus and lasting notices (FR-89)
+- [x] T101 My reviews page and speed-ups (FR-90)
+- [x] T102 TMDB cast, score, public reviews and everything it answers (FR-91, FR-92, FR-94, FR-95)
+- [x] T103 Where to watch, streaming services and subjects in requests, original language (FR-93, FR-96 to FR-98)

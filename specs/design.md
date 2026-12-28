@@ -188,7 +188,7 @@ IMDb (poster beside the facts on a title page).
 - Dark tokens, Source Sans 3 and the logo stay.
 
 Images: the download adds the TMDB ID (Wikidata P4947) for films and the TheTVDB ID (P4835)
-for series; a command asks fanart.tv once per title, most popular first, and stores the
+for series; a command asks TMDB once per title, most popular first, and stores the
 addresses. An empty address records that there was nothing. The key stays in `.env`.
 
 ## 12. Languages
@@ -205,3 +205,42 @@ addresses. An empty address records that there was nothing. The key stays in `.e
   answer flagged `unavailable` does the same for the AI providers. The way back is remembered.
 - Every screen changes the watchlist through one service, so notices are the same everywhere.
 
+## 14. Safety of model calls
+
+The model never decides what it may do: it returns a schema, and code checks every field (rule 1).
+On top of that:
+
+- **In:** `domain/rules/clean.py` removes control and invisible characters (FR-85).
+- **Apart:** the system message is fixed text; everything written by people or third parties goes
+  in a user message (FR-86). This lowers the chance of injection; it cannot remove it.
+- **Out:** choices are numbers from a list, genres come from a list, words are bounded and lose
+  links (FR-87). Erasing still needs an explicit "yes" (FR-45).
+- **Cost:** a sliding window per account and overall (FR-88), then deadline and circuit breaker.
+- **Measured:** `evals/phrases.py` holds injection attempts for the real models.
+
+## 15. Accessibility
+
+WCAG 2.2 AA is the target. Skip link, translated page titles, focus moved to the content on
+navigation, room for the fixed bars around focused elements, visible focus, reduced motion,
+contrast of at least 4.5 to 1 for text and 3 to 1 for controls, and no notice that takes an
+action away by itself (FR-75, FR-89).
+
+## 16. Speed
+
+- **Images:** TMDB's ready-made sizes: cards load w185, large covers w500 with w185 shown until it
+  arrives, phones w185 and w780.
+- **Screens:** loaded on demand, then fetched while idle. Long lists are paged, and rows off the
+  screen are not laid out.
+- **API:** the catalogue is held in memory and found by ID; answers are compressed. Reviews are
+  paged in the database by the last row seen, with an index for it.
+
+## 17. Front-end structure
+
+Organized by feature, after the Angular style guide; one concept per file, long templates and
+styles beside their component.
+
+- `core/`: what there is one of, by concern: `api`, `i18n`, `account`, `errors`, `notices`,
+  `watchlist`.
+- `layout/`: the frame around every screen: header, language picker, account menu, footer.
+- `shared/ui/`: components that more than one feature draws.
+- `features/`: one folder per area of the application, with its screens and what only they use.

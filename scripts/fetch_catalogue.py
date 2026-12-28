@@ -41,7 +41,7 @@ KINDS = {
 ANIMATED = {"Q202866", "Q29168811", "Q581714", "Q63952888"}
 
 
-# The IDs fanart.tv looks images up by (FR-70): TMDB's for films, TheTVDB's for series.
+# The IDs TMDB is asked about by (FR-70): TMDB's for films, TheTVDB's for series.
 IMAGE_IDS = {"movie": ("tmdb", "P4947"), "series": ("tvdb", "P4835")}
 
 
@@ -180,9 +180,7 @@ def main() -> None:
     titles = [title for kind in KINDS for title in fetch(kind)]
     titles.sort(key=lambda t: (-int(str(t["popularity"])), str(t["id"])))
     # Imported here: that module imports this one.
-    from fetch_synopses import add_synopses
 
-    add_synopses(titles)
     target = Path(__file__).parents[1] / "seed" / "catalogue.json"
     lines = ",\n".join(json.dumps(t, ensure_ascii=False) for t in titles)
     target.parent.mkdir(exist_ok=True)

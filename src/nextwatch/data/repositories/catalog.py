@@ -1,21 +1,60 @@
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
+from typing import Any
 
-from sqlalchemy import Connection, delete, select, update
+from sqlalchemy import Connection, delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 
-from nextwatch.data.tables import person, title, title_genre, title_person
+from nextwatch.data.tables import person, title, title_genre, title_person, title_source
+from nextwatch.domain.entities.offer import Offer, Way
+from nextwatch.domain.entities.public_review import PublicReview
 from nextwatch.domain.entities.title import Credit, Kind, Role, Synopsis, Title
+from nextwatch.domain.rules.clean import visible
+from nextwatch.domain.rules.names import plain
+from nextwatch.domain.rules.services import service_key
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
 from nextwatch.domain.value_objects.language import Language
 from nextwatch.services.ports.artwork import Art
+
+MAX_PUBLIC_TEXT = 2000
+SOURCE_SITE = "https://www.themoviedb.org/"
+LOGOS = "https://image.tmdb.org/t/p/w92"
+# Where the user is: offers differ from one country to another.
+REGION = "BR"
+NOTHING: tuple[frozenset[str], tuple[Offer, ...]] = (frozenset(), ())
+# What TMDB calls each way of watching.
+WAYS = {
+    "flatrate": Way.STREAM,
+    "free": Way.STREAM,
+    "ads": Way.STREAM,
+    "rent": Way.RENT,
+    "buy": Way.BUY,
+}
 
 
 class SqlCatalogRepository:
     def __init__(self, connection: Connection) -> None:
         self._connection = connection
 
+    def _source_facts(self) -> dict[str, tuple[frozenset[str], tuple[Offer, ...]]]:
+        """Keywords and where to watch, picked out of what the source answered."""
+        data = title_source.c.data
+        query = select(
+            title_source.c.title_id,
+            # Films and series file their keywords under different names.
+            func.coalesce(data["keywords"]["keywords"], data["keywords"]["results"]),
+            data["watch/providers"]["results"][REGION],
+        )
+        return {
+            row[0]: (
+                frozenset(str(k["name"]).lower() for k in row[1] or []),
+                _offers(row[2] or {}),
+            )
+            for row in self._connection.execute(query)
+        }
+
     def load(self) -> Sequence[Title]:
+        facts = self._source_facts()
         genres: defaultdict[str, set[str]] = defaultdict(set)
         for row in self._connection.execute(select(title_genre)):
             genres[row.title_id].add(row.genre)
@@ -29,6 +68,10 @@ class SqlCatalogRepository:
             credits[credit.title_id].append(
                 Credit(PersonId(credit.id), credit.name, Role(credit.role))
             )
+        # A person the source and Wikidata both know keeps one ID, which tastes point at.
+        known: dict[str, str] = {}
+        for p in self._connection.execute(select(person).order_by(person.c.id)):
+            known.setdefault(plain(p.name), p.id)
         return tuple(
             Title(
                 id=TitleId(row.id),
@@ -38,7 +81,12 @@ class SqlCatalogRepository:
                 description=row.description,
                 popularity=row.popularity,
                 genres=frozenset(genres[row.id]),
-                credits=tuple(credits[row.id]),
+                credits=_credits(row.credits, known) or tuple(credits[row.id]),
+                score=row.score,
+                votes=row.votes,
+                original_language=row.original_language,
+                keywords=facts.get(row.id, NOTHING)[0],
+                offers=facts.get(row.id, NOTHING)[1],
                 tmdb_id=row.tmdb_id,
                 poster=row.poster,
                 backdrop=row.backdrop,
@@ -63,6 +111,13 @@ class SqlCatalogRepository:
             statement.on_conflict_do_update(
                 index_elements=[title.c.id],
                 set_={
+                    # A file without synopses keeps the ones already fetched.
+                    "synopses": func.coalesce(
+                        func.nullif(statement.excluded.synopses, text("'{}'::jsonb")),
+                        title.c.synopses,
+                    ),
+                }
+                | {
                     c: statement.excluded[c]
                     for c in (
                         "kind",
@@ -76,7 +131,6 @@ class SqlCatalogRepository:
                         "name_pt",
                         "description_es",
                         "description_pt",
-                        "synopses",
                     )
                 },
             ),
@@ -126,11 +180,85 @@ class SqlCatalogRepository:
                 ],
             )
 
+    def public_reviews(self, title_id: TitleId, limit: int) -> Sequence[PublicReview]:
+        query = select(title_source.c.data["reviews"]["results"]).where(
+            title_source.c.title_id == title_id
+        )
+        found = self._connection.execute(query).scalar() or []
+        # Third-party text: cleaned and bounded, and linked only to the source's own site.
+        return tuple(
+            PublicReview(
+                author=visible(str(r.get("author") or ""))[:80],
+                text=visible(str(r.get("content") or "")).strip()[:MAX_PUBLIC_TEXT],
+                score=(r.get("author_details") or {}).get("rating"),
+                written=str(r.get("created_at") or "")[:10],
+                url=url if (url := str(r.get("url") or "")).startswith(SOURCE_SITE) else "",
+            )
+            for r in found[:limit]
+        )
+
     def save_art(self, art: Mapping[TitleId, Art]) -> None:
         for title_id, images in art.items():
+            if images.details is not None:
+                row = insert(title_source).values(title_id=title_id, data=dict(images.details))
+                self._connection.execute(
+                    row.on_conflict_do_update(
+                        index_elements=[title_source.c.title_id],
+                        set_={"data": row.excluded.data, "fetched_at": func.now()},
+                    )
+                )
             # "" records that the question was asked and there was nothing.
             self._connection.execute(
                 update(title)
                 .where(title.c.id == title_id)
-                .values(poster=images.poster or "", backdrop=images.backdrop)
+                .values(
+                    poster=images.poster or "",
+                    backdrop=images.backdrop,
+                    score=images.score,
+                    votes=images.votes,
+                    original_language=images.original_language,
+                    credits=[
+                        {
+                            "id": m.source_id,
+                            "name": m.name,
+                            "role": m.role.value,
+                            "photo": m.photo,
+                        }
+                        for m in images.credits
+                    ],
+                )
             )
+            if images.synopses:
+                self._connection.execute(
+                    update(title)
+                    .where(title.c.id == title_id)
+                    .values(
+                        synopses={
+                            s.language.value: {"text": s.text, "url": s.url}
+                            for s in images.synopses
+                        }
+                    )
+                )
+
+
+def _credits(members: Sequence[Mapping[str, Any]], known: Mapping[str, str]) -> tuple[Credit, ...]:
+    return tuple(
+        Credit(
+            PersonId(known.get(plain(m["name"])) or f"tmdb:{m['id']}"),
+            m["name"],
+            Role(m["role"]),
+            m["photo"],
+        )
+        for m in members
+    )
+
+
+def _offers(region: Mapping[str, Any]) -> tuple[Offer, ...]:
+    """One offer for each service and way, however many plans the service has."""
+    offers: dict[tuple[str, Way], Offer] = {}
+    for listed, way in WAYS.items():
+        for p in sorted(region.get(listed, []), key=lambda p: p.get("display_priority", 0)):
+            name, logo = str(p["provider_name"]), p.get("logo_path")
+            offer = Offer(name, way, f"{LOGOS}{logo}" if logo else None)
+            offers.setdefault((service_key(name), way), offer)
+    return tuple(offers.values())

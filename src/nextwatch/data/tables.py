@@ -1,6 +1,6 @@
 """Table definitions used by the repositories. The migrations create them."""
 
-from sqlalchemy import Column, DateTime, Integer, MetaData, Table, Text, Uuid
+from sqlalchemy import Column, DateTime, Float, Integer, MetaData, Table, Text, Uuid, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 metadata = MetaData()
@@ -31,6 +31,10 @@ title = Table(
     Column("description_es", Text),
     Column("description_pt", Text),
     Column("synopses", JSONB, nullable=False, server_default="{}"),
+    Column("credits", JSONB, nullable=False, server_default="[]"),
+    Column("score", Float),
+    Column("original_language", Text),
+    Column("votes", Integer, nullable=False, server_default="0"),
 )
 title_genre = Table(
     "title_genre",
@@ -39,7 +43,10 @@ title_genre = Table(
     Column("genre", Text, primary_key=True),
 )
 person = Table(
-    "person", metadata, Column("id", Text, primary_key=True), Column("name", Text, nullable=False)
+    "person",
+    metadata,
+    Column("id", Text, primary_key=True),
+    Column("name", Text, nullable=False),
 )
 title_person = Table(
     "title_person",
@@ -88,4 +95,11 @@ taste_person = Table(
     metadata,
     Column("user_id", Uuid, primary_key=True),
     Column("person_id", Text, primary_key=True),
+)
+title_source = Table(
+    "title_source",
+    metadata,
+    Column("title_id", Text, primary_key=True),
+    Column("data", JSONB, nullable=False),
+    Column("fetched_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
 )

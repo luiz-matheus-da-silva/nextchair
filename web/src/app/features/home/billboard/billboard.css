@@ -1,0 +1,175 @@
+:host {
+  --tone: #5a4522;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+  margin-top: 24px;
+  padding: 32px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: linear-gradient(115deg, var(--tone), var(--surface) 60%);
+  animation: arrive 240ms ease-out;
+}
+:host([data-tone='1']) {
+  --tone: #1f4a4a;
+}
+:host([data-tone='2']) {
+  --tone: #5c2f24;
+}
+:host([data-tone='3']) {
+  --tone: #24405c;
+}
+:host([data-tone='4']) {
+  --tone: #3f4a26;
+}
+/* A dark veil keeps the words readable over any picture. */
+.wall {
+  background-image: var(--full), var(--small);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-position: center 25%;
+  background-size: cover;
+}
+.wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(20 22 27 / 96%) 35%, rgb(20 22 27 / 62%));
+}
+.art {
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  box-shadow: 0 20px 48px rgb(0 0 0 / 55%);
+  transition: transform 200ms ease-out;
+}
+.art:hover {
+  transform: translateY(-4px);
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-weight: 700;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 24px;
+}
+.facts .kind {
+  padding: 0 8px;
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.facts .genre {
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+.reason {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.synopsis {
+  display: -webkit-box;
+  max-width: 62ch;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.6;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.primary:hover {
+  background: var(--accent-hover);
+}
+.note {
+  margin: 16px 0 0;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+.note a {
+  color: var(--accent);
+}
+@media (max-width: 600px) {
+  :host {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 16px;
+    padding: 20px 16px;
+    text-align: center;
+  }
+  .wall::after {
+    background: rgb(20 22 27 / 88%);
+  }
+  .art {
+    width: 168px;
+  }
+  .eyebrow,
+  .facts {
+    justify-content: center;
+  }
+  .actions {
+    flex-direction: column;
+  }
+  .primary {
+    justify-content: center;
+  }
+}
+/* Under the phone's dark veil the preview is enough. */
+@media (max-width: 600px) {
+  .wall {
+    background-image: var(--small);
+  }
+}
+.facts li strong {
+  color: var(--series);
+}

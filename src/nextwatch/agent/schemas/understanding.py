@@ -31,6 +31,11 @@ class Understanding(BaseModel):
     year_from: int | None = Field(default=None, ge=1880, le=2100)
     year_to: int | None = Field(default=None, ge=1880, le=2100)
     people: list[str] = Field(default_factory=list)
+    # Of the film itself, as in "a Japanese movie", not the language being spoken (FR-93).
+    original_language: str | None = Field(default=None, pattern="^[a-z]{2}$")
+    # Streaming services named, and subjects such as "zombies" in English.
+    services: list[str] = Field(default_factory=list)
+    topics: list[str] = Field(default_factory=list)
     title: str | None = None
     # The number of an item in the list the assistant showed.
     reference: int | None = Field(default=None, ge=1, le=10)

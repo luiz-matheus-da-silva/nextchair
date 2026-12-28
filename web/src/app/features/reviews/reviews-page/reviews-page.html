@@ -1,0 +1,59 @@
+<h1>{{ t('myReviews') }}</h1>
+@if (items(); as list) {
+  @if (list.length) {
+    <p class="count">{{ t('reviewCount', { n: total() }) }}</p>
+    <ul>
+      @for (item of list; track item.title.id) {
+        <li>
+          <a [routerLink]="['/titles', item.title.id]">
+            <span class="thumb" aria-hidden="true">
+              <app-poster [title]="item.title" />
+            </span>
+            <span class="about">
+              <strong>{{ item.title.name }}</strong>
+              <span class="facts">{{ t(item.title.kind) }} · {{ item.title.year }}</span>
+              <span class="score">
+                <span aria-hidden="true">
+                  @for (n of allStars; track n) {
+                    <span [class.filled]="n <= item.stars">
+                      <svg lucideStar [size]="16"></svg>
+                    </span>
+                  }
+                </span>
+                <span class="visually-hidden">{{ t('ofFive', { n: item.stars }) }}</span>
+              </span>
+              @if (item.text) {
+                <span class="said">{{ item.text }}</span>
+              }
+            </span>
+            <svg lucideChevronRight class="go" [size]="20"></svg>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (cursor()) {
+      <button type="button" class="quiet more" [disabled]="busy()" (click)="load()">
+        @if (busy()) {
+          <svg lucideLoaderCircle class="spin" [size]="18"></svg>
+        }
+        {{ t('showMore') }}
+      </button>
+    }
+  } @else {
+    <div class="empty">
+      <svg lucideStar [size]="48" [strokeWidth]="1.5"></svg>
+      <h2>{{ t('noReviews') }}</h2>
+      <p>{{ t('noReviewsText') }}</p>
+      <a routerLink="/browse">{{ t('browseTitles') }}</a>
+    </div>
+  }
+} @else if (!failed()) {
+  <p class="visually-hidden" role="status">{{ t('loading') }}</p>
+  @for (n of [1, 2, 3]; track n) {
+    <div class="skeleton"></div>
+  }
+}
+@if (failed()) {
+  <p role="alert">{{ t('titlesFailed') }}</p>
+  <button type="button" class="quiet" (click)="load()">{{ t('tryAgain') }}</button>
+}

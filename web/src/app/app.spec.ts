@@ -6,8 +6,8 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 import { routes } from './app.routes';
-import { watchOutage } from './core/outage';
-import { Toasts } from './core/toasts';
+import { watchOutage } from './core/errors/outage';
+import { Toasts } from './core/notices/toasts';
 import { ChatStore } from './features/chat/chat.store';
 
 // The first load of the icon library takes several seconds under the test runner.

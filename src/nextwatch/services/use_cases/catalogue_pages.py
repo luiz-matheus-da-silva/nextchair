@@ -2,8 +2,9 @@
 
 from nextwatch.domain.rules.browse import Filters, Page, browse
 from nextwatch.domain.rules.for_you import ForYou, Opinion, for_you
+from nextwatch.domain.rules.names import plain
 from nextwatch.domain.value_objects.ids import TitleId, UserId
-from nextwatch.services.use_cases.library import Library, plain
+from nextwatch.services.use_cases.library import Library
 from nextwatch.services.use_cases.memory import Memory
 
 

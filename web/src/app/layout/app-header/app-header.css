@@ -1,0 +1,91 @@
+/* One bar that stays. No blur behind it: that would trap the phone's fixed tab bar. */
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: calc(var(--bar) - 1px);
+  max-width: calc(var(--wide) + 32px);
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+nav {
+  display: flex;
+  gap: 4px;
+}
+nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--ink-muted);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+nav a:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+nav a.on {
+  background: rgb(242 181 68 / 16%);
+  color: var(--accent);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+/* Narrower than the labelled tabs need: they move to the bottom of the screen. */
+@media (max-width: 960px) {
+  .bar {
+    gap: 8px;
+  }
+  nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    justify-content: space-around;
+    gap: 0;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  nav a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0;
+    border-radius: 0;
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+  nav a:hover,
+  nav a.on {
+    background: transparent;
+  }
+}

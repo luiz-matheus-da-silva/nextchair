@@ -11,6 +11,7 @@ from nextwatch.agent.prompts.languages import NAMES
 from nextwatch.agent.prompts.read_review import build_read_review_prompt
 from nextwatch.agent.schemas.review import ReviewReading
 from nextwatch.domain.entities.review import MAX_ASPECT, MAX_ASPECTS, Review
+from nextwatch.domain.rules.clean import model_words, visible
 from nextwatch.domain.value_objects.ids import TitleId, UserId
 from nextwatch.domain.value_objects.language import Language
 from nextwatch.services.use_cases.memory import Memory
@@ -29,7 +30,7 @@ class Reviews:
         text: str,
         language: Language = Language.EN,
     ) -> Review:
-        text = text.strip()
+        text = visible(text).strip()
         previous = self._memory.reviews(user_id).get(title_id)
         review = Review(title_id=title_id, stars=stars, text=text)
         if previous and previous.text == text:
@@ -55,5 +56,5 @@ class Reviews:
 
 def _short(aspects: Sequence[str]) -> tuple[str, ...]:
     """A model's output is bounded before it is stored or shown."""
-    cleaned = (" ".join(a.split())[:MAX_ASPECT] for a in aspects)
+    cleaned = (model_words(a, MAX_ASPECT) for a in aspects)
     return tuple(dict.fromkeys(a for a in cleaned if a))[:MAX_ASPECTS]

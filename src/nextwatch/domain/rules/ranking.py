@@ -40,6 +40,8 @@ def rank(
         ("the period", {"year_from": None, "year_to": None}),
         ("the people", {"people": frozenset()}),
         ("the genres", {"genres": frozenset()}),
+        ("the service", {"services": frozenset()}),
+        ("the language", {"original_language": None}),
     ):
         looser = replace(attempts[-1][1], **dropped)
         if looser != attempts[-1][1]:
@@ -80,13 +82,24 @@ def _fitting(catalogue: Iterable[Title], wishes: Wishes, taste: Taste) -> Iterab
             continue
         if wishes.year_to and title.year > wishes.year_to:
             continue
+        if wishes.services and not title.services & wishes.services:
+            continue
         if wishes.people and not title.person_ids & wishes.people:
+            continue
+        if wishes.original_language and title.original_language != wishes.original_language:
             continue
         yield title
 
 
 def score(title: Title, wishes: Wishes, taste: Taste) -> float:
     points = 3.0 * len(title.genres & wishes.genres)
+    # A subject asked for says more than a genre, but a title may simply not be tagged with it.
+    points += 4.0 * len(_about(title, wishes.topics))
     points += 2.0 * len(title.genres & taste.liked_genres)
     points += 2.0 * len(title.person_ids & taste.liked_people)
     return points + min(title.popularity / POPULARITY_SCALE, 1.0)
+
+
+def _about(title: Title, topics: Iterable[str]) -> list[str]:
+    """The topics some keyword of the title mentions."""
+    return [topic for topic in topics if any(topic in keyword for keyword in title.keywords)]

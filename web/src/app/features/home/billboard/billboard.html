@@ -1,0 +1,72 @@
+@if (pick().backdrop; as wall) {
+  <div
+    class="wall"
+    [style.--full]="'url(' + wall + ')'"
+    [style.--small]="'url(' + preview(wall) + ')'"
+  ></div>
+}
+<a class="art" [routerLink]="['/titles', pick().id]" tabindex="-1" aria-hidden="true">
+  <app-poster [title]="pick()" [large]="true" />
+</a>
+<div class="about">
+  <p class="eyebrow">
+    <svg lucideSparkles [size]="16"></svg>
+    {{ t(personal() ? 'tonight' : 'widelyKnown') }}
+  </p>
+  <h2>{{ pick().name }}</h2>
+  <ul class="facts">
+    <li class="kind">
+      @if (pick().kind === 'movie') {
+        <svg lucideFilm [size]="14"></svg>
+      } @else {
+        <svg lucideTv [size]="14"></svg>
+      }
+      {{ t(pick().kind) }}
+    </li>
+    <li>{{ pick().year }}</li>
+    @if (pick().score; as score) {
+      <li>
+        <strong>TMDB {{ decimal(score) }}</strong>
+      </li>
+    }
+    @for (genre of pick().genres.slice(0, 3); track genre) {
+      <li class="genre">{{ genreName(genre) }}</li>
+    }
+  </ul>
+  @if (pick().reason) {
+    <p class="reason">{{ pick().reason }}.</p>
+  }
+  @if (pick().synopsis) {
+    <p class="synopsis">{{ pick().synopsis }}</p>
+  }
+  <div class="actions">
+    <a class="primary" [routerLink]="['/titles', pick().id]">
+      <svg lucideInfo [size]="18"></svg> {{ t('details') }}
+    </a>
+    <button
+      type="button"
+      class="quiet"
+      [attr.aria-pressed]="saved()"
+      [disabled]="busy()"
+      (click)="toggle()"
+    >
+      @if (busy()) {
+        <svg lucideLoaderCircle class="spin" [size]="18"></svg>
+      } @else if (saved()) {
+        <svg lucideBookmarkCheck class="pop" [size]="18"></svg>
+      } @else {
+        <svg lucideBookmark [size]="18"></svg>
+      }
+      {{ t(saved() ? 'removeWatch' : 'addWatch') }}
+    </button>
+  </div>
+  @if (!personal()) {
+    <p class="note">
+      {{ t('notPersonal') }} <a routerLink="/browse">{{ t('reviewFew') }}</a>
+    </p>
+  } @else if (reviews() < 3) {
+    <p class="note">
+      <a routerLink="/browse">{{ t('reviewMore') }}</a> {{ t('toSharpen') }}
+    </p>
+  }
+</div>

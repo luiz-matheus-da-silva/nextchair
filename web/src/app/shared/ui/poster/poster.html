@@ -1,0 +1,26 @@
+@if (source(); as src) {
+  <picture>
+    @if (large()) {
+      <!-- A phone shows it small enough for the preview. -->
+      <source media="(max-width: 600px)" [srcset]="small()" />
+    }
+    <img
+      [src]="src"
+      [alt]="alt()"
+      width="342"
+      height="513"
+      decoding="async"
+      [attr.loading]="large() ? null : 'lazy'"
+      [attr.fetchpriority]="large() ? 'high' : null"
+      [style.background-image]="large() ? 'url(' + small() + ')' : null"
+      (error)="failed()"
+    />
+  </picture>
+} @else {
+  @if (title().kind === 'movie') {
+    <svg lucideFilm class="mark" [strokeWidth]="1"></svg>
+  } @else {
+    <svg lucideTv class="mark" [strokeWidth]="1"></svg>
+  }
+  <span class="name">{{ title().name }}</span>
+}

@@ -93,14 +93,13 @@ Titles, genres and people come from [Wikidata](https://www.wikidata.org) under
 
 The app speaks English, Spanish and Portuguese (Brazil): see [docs/languages.md](docs/languages.md).
 
-Posters and wallpapers come from [fanart.tv](https://fanart.tv). Put a free personal API key in
-`.env` as `FANART_API_KEY`, then run:
+Images, synopses and cast photos come from [TMDB](https://www.themoviedb.org). Put your API Read
+Access Token in `.env` as `TMDB_API_TOKEN`, then run:
 
 ```bash
 uv run nextwatch posters
 ```
 
-Without a key, covers are drawn with the title's name.
-
-Synopses in `seed/catalogue.json` come from Wikipedia and are licensed
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); each keeps a link to its article.
+Without a token, covers are drawn with the title's name. This product uses the TMDB API but is not
+endorsed or certified by TMDB. Titles, genres and people come from
+[Wikidata](https://www.wikidata.org) (CC0).

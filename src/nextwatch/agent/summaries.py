@@ -12,6 +12,7 @@ from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from nextwatch.agent.errors import ModelUnavailable
 from nextwatch.agent.ports.model import ModelClient
 from nextwatch.agent.schemas.summary import Summary
+from nextwatch.domain.rules.clean import model_words
 
 # Summarise above LONG messages, and keep the last KEEP as they were said.
 LONG = 20
@@ -43,4 +44,4 @@ class Summarizer:
             found = self._model.generate([SystemMessage(PROMPT), HumanMessage(material)], Summary)
         except ModelUnavailable:
             return None
-        return " ".join(found.summary.split())[:MAX_SUMMARY]
+        return model_words(found.summary, MAX_SUMMARY)

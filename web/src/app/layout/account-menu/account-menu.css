@@ -1,0 +1,47 @@
+/* No box of its own: the header's flex row lays the controls out. */
+:host {
+  display: contents;
+}
+.avatar {
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.125rem;
+}
+/* Account actions are rare: they wait behind the initial. */
+#account-menu {
+  position: fixed;
+  inset: auto;
+  top: calc(var(--bar) - 4px);
+  right: max(16px, calc((100vw - var(--wide)) / 2));
+  min-width: 220px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 50%);
+}
+#account-menu:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: arrive 150ms ease-out;
+}
+#account-menu p {
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+}
+#account-menu button {
+  justify-content: flex-start;
+  padding: 0 12px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+}
+#account-menu button:hover {
+  background: var(--line);
+}

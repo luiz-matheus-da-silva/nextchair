@@ -1,0 +1,34 @@
+<div class="stack" role="status">
+  @for (toast of toasts.all(); track toast.id) {
+    <div
+      class="toast"
+      (mouseenter)="toasts.hold(toast.id)"
+      (mouseleave)="toasts.release(toast.id)"
+      (focusin)="toasts.hold(toast.id)"
+      (focusout)="toasts.release(toast.id)"
+    >
+      <span class="mark">
+        @if (toast.kind === 'error') {
+          <svg lucideTriangleAlert [size]="18"></svg>
+        } @else {
+          <svg lucideCheck [size]="18" [strokeWidth]="3"></svg>
+        }
+      </span>
+      <span class="text">{{ toast.text }}</span>
+      @if (toast.action; as action) {
+        <button type="button" class="action" (click)="act(toast)">{{ action.label }}</button>
+      }
+      <button
+        type="button"
+        class="close"
+        [attr.aria-label]="t('close')"
+        (click)="toasts.dismiss(toast.id)"
+      >
+        <svg lucideX [size]="18"></svg>
+      </button>
+      @if (!toast.action) {
+        <i class="timer" aria-hidden="true" [style.animation-duration.ms]="lifetime"></i>
+      }
+    </div>
+  }
+</div>

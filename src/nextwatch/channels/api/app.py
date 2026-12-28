@@ -8,15 +8,18 @@ from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
+from starlette.middleware.base import RequestResponseEndpoint
 
 from nextwatch.agent.conversation import Reply
 from nextwatch.agent.replies import starters
 from nextwatch.agent.reviews import Reviews
 from nextwatch.agent.texts import text as say
 from nextwatch.channels.api.account import COOKIE, current_user, remember
+from nextwatch.channels.api.limit import RateLimit
 from nextwatch.channels.api.schemas import (
     Account,
     Answer,
@@ -66,6 +69,15 @@ def _greeting(language: Language) -> Reply:
     return Reply(say("welcome", language), options)
 
 
+# Answers are one person's data: not to be kept, framed or guessed at.
+HEADERS = {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+}
+
+
 def _problem(title: str, status: int, **more: object) -> JSONResponse:
     # RFC 9457: one error shape for every failure.
     return JSONResponse(
@@ -79,12 +91,23 @@ def create_app(services: Services) -> FastAPI:
     app = FastAPI(title="NextWatch")
     # Listening locally is not enough: a website can point its own name at this computer.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     # Two messages at once would read and write the same conversation.
     turns: defaultdict[UserId, Lock] = defaultdict(Lock)
 
+    limit = RateLimit()
+
+    @app.middleware("http")
+    async def harden(request: Request, call_next: RequestResponseEndpoint) -> Response:
+        response = await call_next(request)
+        response.headers.update(HEADERS)
+        return response
+
     @app.exception_handler(HTTPException)
     def problem(request: Request, error: HTTPException) -> JSONResponse:
-        return _problem(error.detail, error.status_code)
+        answer = _problem(error.detail, error.status_code)
+        answer.headers.update(error.headers or {})
+        return answer
 
     @app.exception_handler(RequestValidationError)
     def refused(request: Request, error: RequestValidationError) -> JSONResponse:
@@ -116,11 +139,14 @@ def create_app(services: Services) -> FastAPI:
         return Account(id=user_id, name=name, language=language, last=shown)
 
     def member(user_id: CurrentUser) -> UserId:
-        account(user_id)  # an ID that was never registered is no account
+        # An ID that was never registered is no account. Only that is checked: building the
+        # whole account would load the conversation on every request.
+        if services.memory.name(user_id) is None:
+            raise HTTPException(404, "There is no account with that ID.")
         return user_id
 
     app.include_router(
-        title_routes(services.library, services.memory, services.reviews, member, turns)
+        title_routes(services.library, services.memory, services.reviews, member, turns, limit)
     )
 
     @app.get("/health")
@@ -158,6 +184,7 @@ def create_app(services: Services) -> FastAPI:
     @app.post("/chat/messages")
     def send(message: Message, user_id: CurrentUser) -> Answer:
         account(user_id)
+        limit.spend(str(user_id))
         with turns[user_id]:
             language = services.memory.language(user_id)
             reply = services.chat.send(user_id, THREAD_ID, message.text, language)

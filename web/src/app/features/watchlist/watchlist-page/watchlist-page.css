@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  padding-bottom: 24px;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 64px 0;
+  text-align: center;
+  color: var(--ink-muted);
+}
+.empty h2 {
+  margin: 16px 0 4px;
+  color: var(--ink);
+}
+a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+}

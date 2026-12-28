@@ -4,6 +4,7 @@ from collections.abc import Mapping
 
 from nextwatch.domain.entities.review import Review
 from nextwatch.domain.entities.taste import Taste, TasteChange
+from nextwatch.domain.rules.clean import visible
 from nextwatch.domain.value_objects.ids import TitleId, UserId
 from nextwatch.domain.value_objects.language import Language
 from nextwatch.domain.value_objects.verdict import Verdict
@@ -19,7 +20,7 @@ class Memory:
     def register(self, user_id: UserId, name: str | None = None) -> None:
         """Create the user on first use. A name given later replaces none."""
         with self._unit_of_work() as uow:
-            uow.memory.add_user(user_id, name or "", self._clock.now())
+            uow.memory.add_user(user_id, visible(name or "").strip(), self._clock.now())
             uow.commit()
 
     def name(self, user_id: UserId) -> str | None:
@@ -64,6 +65,12 @@ class Memory:
     def reviews(self, user_id: UserId) -> Mapping[TitleId, Review]:
         with self._unit_of_work() as uow:
             return uow.memory.reviews(user_id)
+
+    def review_page(
+        self, user_id: UserId, after: str | None, limit: int
+    ) -> tuple[tuple[Review, ...], str | None, int]:
+        with self._unit_of_work() as uow:
+            return uow.memory.review_page(user_id, after, limit)
 
     def save_review(self, user_id: UserId, review: Review) -> None:
         with self._unit_of_work() as uow:

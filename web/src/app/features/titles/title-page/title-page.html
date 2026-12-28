@@ -1,0 +1,134 @@
+<a class="back" routerLink="/browse"><svg lucideArrowLeft [size]="18"></svg> {{ t('browse') }}</a>
+@if (title(); as title) {
+  <header class="hero" [attr.data-tone]="tone(title)">
+    @if (title.backdrop) {
+      <div
+        class="wall"
+        [style.--full]="'url(' + title.backdrop + ')'"
+        [style.--small]="'url(' + preview(title.backdrop) + ')'"
+      ></div>
+    }
+    <div class="art">
+      <app-poster [title]="title" [alt]="t('posterOf', { name: title.name })" [large]="true" />
+    </div>
+    <div class="head">
+      <h1>{{ title.name }}</h1>
+      @if (title.description && !title.synopsis) {
+        <p class="tagline">{{ title.description }}</p>
+      }
+      <ul class="facts">
+        <li class="kind">
+          @if (title.kind === 'movie') {
+            <svg lucideFilm [size]="14"></svg>
+          } @else {
+            <svg lucideTv [size]="14"></svg>
+          }
+          {{ t(title.kind) }}
+        </li>
+        <li><svg lucideCalendar [size]="16"></svg> {{ title.year }}</li>
+        @if (title.score; as score) {
+          <li>
+            <strong>TMDB {{ decimal(score) }}</strong
+            >/10 ·
+            {{ t('votes', { n: title.votes ?? 0 }) }}
+          </li>
+        }
+        @if (title.stars) {
+          <li class="mine"><svg lucideStar [size]="16"></svg> {{ title.stars }}/5</li>
+        }
+      </ul>
+      <ul class="genres">
+        @for (genre of title.genres; track genre) {
+          <li>
+            <a routerLink="/browse" [queryParams]="{ genre }">{{ genreName(genre) }}</a>
+          </li>
+        }
+      </ul>
+      <div class="actions">
+        <button
+          type="button"
+          [class.quiet]="title.in_watchlist"
+          [attr.aria-pressed]="title.in_watchlist"
+          [disabled]="busy()"
+          (click)="toggleWatchlist(title)"
+        >
+          @if (title.in_watchlist) {
+            <svg lucideBookmarkCheck class="pop" [size]="18"></svg> {{ t('removeWatch') }}
+          } @else {
+            <svg lucideBookmark [size]="18"></svg> {{ t('addWatch') }}
+          }
+        </button>
+        <button type="button" class="quiet" (click)="review.focus()">
+          <svg lucidePenLine [size]="18"></svg> {{ t('yourReview') }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="body">
+    <div class="story">
+      <app-where-to-watch [offers]="title.offers ?? []" />
+      @if (title.synopsis) {
+        <section>
+          <h2><svg lucideText [size]="20"></svg> {{ t('synopsis') }}</h2>
+          <p class="synopsis">{{ title.synopsis }}</p>
+          <a class="source" [href]="title.synopsis_url" target="_blank" rel="noopener">
+            {{ t('synopsisSource') }}
+          </a>
+        </section>
+      }
+      @if (title.directors.length) {
+        <section>
+          <h2><svg lucideClapperboard [size]="20"></svg> {{ t('directedBy') }}</h2>
+          <p>{{ title.directors.join(', ') }}</p>
+        </section>
+      }
+      @if (title.cast.length) {
+        <section>
+          <h2><svg lucideUsers [size]="20"></svg> {{ t('cast') }}</h2>
+          <ul class="cast">
+            @for (person of title.cast; track person) {
+              <li>
+                @if (title.photos?.[person]; as photo) {
+                  <img
+                    class="photo"
+                    [src]="photo"
+                    alt=""
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                } @else {
+                  <span class="initial" aria-hidden="true">{{ person.charAt(0) }}</span>
+                }
+                {{ person }}
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      @if (title.keywords?.length) {
+        <section>
+          <h2>{{ t('keywords') }}</h2>
+          <ul class="keywords" lang="en">
+            @for (word of title.keywords; track word) {
+              <li>{{ word }}</li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+
+    <app-review-card #review [title]="title" (changed)="apply($event)" />
+  </div>
+  <app-public-reviews [title]="title" />
+  @if (similar().length) {
+    <app-title-row [heading]="t('moreLike')" [items]="similar()" />
+  }
+} @else if (failed()) {
+  <p role="alert">{{ t('titleFailed') }}</p>
+} @else {
+  <p class="visually-hidden" role="status">{{ t('loading') }}</p>
+  <div class="skeleton" style="height: 420px"></div>
+}

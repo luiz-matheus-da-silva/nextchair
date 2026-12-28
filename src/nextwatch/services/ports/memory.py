@@ -32,6 +32,12 @@ class MemoryRepository(Protocol):
         """The titles given stars."""
         ...
 
+    def review_page(
+        self, user_id: UserId, after: str | None, limit: int
+    ) -> tuple[tuple[Review, ...], str | None, int]:
+        """The last written first: a page, the cursor to the next one, and how many there are."""
+        ...
+
     def save_review(self, user_id: UserId, review: Review, now: datetime) -> None: ...
 
     def forget_title(self, user_id: UserId, title_id: TitleId) -> None:

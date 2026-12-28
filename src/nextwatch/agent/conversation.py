@@ -17,6 +17,7 @@ from nextwatch.agent.phrases import NO, YES, normalized
 from nextwatch.agent.replies import starters
 from nextwatch.agent.summaries import KEEP, LONG, Summarizer
 from nextwatch.agent.texts import text as say
+from nextwatch.domain.rules.clean import visible
 from nextwatch.domain.value_objects.ids import UserId
 from nextwatch.domain.value_objects.language import Language
 from nextwatch.observability import log_event
@@ -53,6 +54,7 @@ class Conversation:
     def send(
         self, user_id: UserId, thread_id: str, text: str, language: Language = Language.EN
     ) -> Reply:
+        text = visible(text)  # FR-85
         started = time.perf_counter()
         reply, outcome = self._turn(user_id, thread_id, text, language)
         # One line per turn (NFR-08). Never what was said, and never the account ID, which is

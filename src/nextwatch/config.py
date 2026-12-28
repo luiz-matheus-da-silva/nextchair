@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
     # Only for posters and wallpapers. Without it the app draws covers instead.
-    fanart_api_key: SecretStr | None = None
+    tmdb_api_token: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"
 
     @property
