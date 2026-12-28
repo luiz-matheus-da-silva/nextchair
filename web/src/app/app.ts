@@ -1,16 +1,16 @@
-import { LucideCheck, LucideCopy, LucideLogOut } from '@lucide/angular';
+import { LucideCheck, LucideClapperboard, LucideCopy, LucideLogOut } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AccountStore } from './features/account/account.store';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, LucideCheck, LucideCopy, LucideLogOut],
+  imports: [RouterOutlet, LucideCheck, LucideClapperboard, LucideCopy, LucideLogOut],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header>
       <div class="bar">
-        <span class="brand"><img src="logo.png" alt="" width="32" height="32" />NextChair</span>
+        <span class="brand"><svg lucideClapperboard [size]="24"></svg> NextWatch</span>
         @if (accounts.account(); as account) {
           <span class="who">{{ account.name }}</span>
           <button type="button" class="quiet" (click)="copy(account.id)">
@@ -55,7 +55,7 @@ import { AccountStore } from './features/account/account.store';
     .bar button {
       padding: 0 12px;
       border-color: transparent;
-      color: var(--pole);
+      color: var(--accent);
     }
     .who {
       margin-left: auto;
@@ -65,7 +65,7 @@ import { AccountStore } from './features/account/account.store';
       align-items: center;
       gap: 8px;
       font-weight: 700;
-      color: var(--pole);
+      color: var(--accent);
     }
     main {
       display: flex;
@@ -83,7 +83,7 @@ export class App {
   private readonly router = inject(Router);
   protected readonly copied = signal(false);
 
-  /** The ID is how to come back from another browser (FR-56). */
+  /** The ID is how to come back from another browser (FR-02). */
   protected copy(id: string): void {
     void navigator.clipboard.writeText(id).then(() => this.copied.set(true));
   }

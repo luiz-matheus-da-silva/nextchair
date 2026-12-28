@@ -7,8 +7,8 @@ from langchain_core.messages import HumanMessage
 from langchain_core.runnables import Runnable, RunnableLambda
 from pydantic import BaseModel
 
-from nextchair.agent.errors import ModelUnavailable
-from nextchair.agent.llm.client import FallbackModelClient
+from nextwatch.agent.errors import ModelUnavailable
+from nextwatch.agent.llm.client import FallbackModelClient
 
 
 class Answer(BaseModel):

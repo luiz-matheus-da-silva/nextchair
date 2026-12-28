@@ -2,11 +2,17 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+export interface Answer {
+  readonly reply: string;
+  /** What can be answered with, besides free text. */
+  readonly options: readonly string[];
+}
+
 export interface Account {
   readonly id: string;
-  readonly name: string | null;
-  /** A question still waiting for an answer. */
-  readonly pending: string | null;
+  readonly name: string;
+  /** The last thing said, or the welcome. */
+  readonly last: Answer;
 }
 
 /** The only place that knows the API's addresses. The account travels in a cookie. */
@@ -30,7 +36,7 @@ export class Api {
     return this.http.delete('/api/session');
   }
 
-  send(text: string): Observable<{ reply: string }> {
-    return this.http.post<{ reply: string }>('/api/chat/messages', { text });
+  send(text: string): Observable<Answer> {
+    return this.http.post<Answer>('/api/chat/messages', { text });
   }
 }

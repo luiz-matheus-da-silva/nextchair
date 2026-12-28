@@ -1,0 +1,77 @@
+"""Which titles may be recommended, best first (FR-20, FR-21, FR-24). Pure."""
+
+from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass, replace
+
+from nextwatch.domain.entities.taste import Taste
+from nextwatch.domain.entities.title import Title
+from nextwatch.domain.value_objects.ids import TitleId
+from nextwatch.domain.value_objects.wishes import Wishes
+
+MAX_CANDIDATES = 20
+# Above this, a title is about as well known as it gets.
+POPULARITY_SCALE = 150
+
+
+@dataclass(frozen=True, slots=True)
+class Ranked:
+    titles: tuple[Title, ...]
+    # The wish that had to be dropped to find anything, to be said to the user.
+    relaxed: str | None = None
+
+
+def rank(
+    catalogue: Collection[Title],
+    wishes: Wishes,
+    taste: Taste,
+    excluded: Collection[TitleId] = (),
+) -> Ranked:
+    by_id: Mapping[TitleId, Title] = {t.id: t for t in catalogue}
+    reference = by_id.get(wishes.like_title) if wishes.like_title else None
+    excluded = set(excluded) | ({reference.id} if reference else set())
+    # Each step gives up one more wish. Exclusions are never given up.
+    attempts: list[tuple[str | None, Wishes]] = [(None, wishes)]
+    for label, dropped in (
+        ("the period", {"year_from": None, "year_to": None}),
+        ("the people", {"people": frozenset()}),
+        ("the genres", {"genres": frozenset()}),
+    ):
+        looser = replace(attempts[-1][1], **dropped)
+        if looser != attempts[-1][1]:
+            attempts.append((label, looser))
+    for relaxed, attempt in attempts:
+        fitting = [t for t in _fitting(catalogue, attempt, taste) if t.id not in excluded]
+        if fitting:
+            fitting.sort(key=lambda t: (-score(t, attempt, taste, reference), t.name))
+            return Ranked(tuple(fitting[:MAX_CANDIDATES]), relaxed)
+    return Ranked(())
+
+
+def _fitting(catalogue: Iterable[Title], wishes: Wishes, taste: Taste) -> Iterable[Title]:
+    # Asking for a genre today outranks having said one avoids it.
+    unwanted = wishes.not_genres | (taste.avoided_genres - wishes.genres)
+    kind = wishes.kind or taste.kind_preference
+    for title in catalogue:
+        if kind and title.kind is not kind:
+            continue
+        if title.genres & unwanted:
+            continue
+        if wishes.genres and not title.genres & wishes.genres:
+            continue
+        if wishes.year_from and title.year < wishes.year_from:
+            continue
+        if wishes.year_to and title.year > wishes.year_to:
+            continue
+        if wishes.people and not title.person_ids & wishes.people:
+            continue
+        yield title
+
+
+def score(title: Title, wishes: Wishes, taste: Taste, reference: Title | None) -> float:
+    points = 3.0 * len(title.genres & wishes.genres)
+    points += 2.0 * len(title.genres & taste.liked_genres)
+    points += 2.0 * len(title.person_ids & taste.liked_people)
+    if reference:
+        points += 2.0 * len(title.genres & reference.genres)
+        points += 3.0 * len(title.person_ids & reference.person_ids)
+    return points + min(title.popularity / POPULARITY_SCALE, 1.0)

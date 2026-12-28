@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.mine]': 'mine()' },
   template: `
-    <span class="visually-hidden">{{ mine() ? 'You' : 'NextChair' }}: </span>
+    <span class="visually-hidden">{{ mine() ? 'You' : 'NextWatch' }}: </span>
     <p>{{ text() }}</p>
   `,
   styles: `
@@ -27,9 +27,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       margin-left: auto;
       border-bottom-left-radius: var(--radius-card);
       border-bottom-right-radius: 2px;
-      border-color: var(--pole);
-      background: var(--pole);
-      color: #fff;
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
     }
     p {
       margin: 0;

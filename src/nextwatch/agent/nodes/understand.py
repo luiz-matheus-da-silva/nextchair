@@ -1,0 +1,113 @@
+"""One model call reads the message; code checks every name it mentions."""
+
+from typing import Any
+
+from langchain_core.messages import SystemMessage
+
+from nextwatch.agent.graph.state import ConversationState
+from nextwatch.agent.nodes.context import App
+from nextwatch.agent.prompts.understand import build_understand_prompt
+from nextwatch.agent.replies import label
+from nextwatch.agent.schemas.turn import Request
+from nextwatch.agent.schemas.understanding import Intent, Understanding
+from nextwatch.domain.entities.taste import TasteChange
+from nextwatch.domain.entities.title import Kind
+from nextwatch.domain.value_objects.ids import PersonId, TitleId
+from nextwatch.domain.value_objects.wishes import Wishes
+from nextwatch.services.ports.memory import Verdict
+
+# Enough to follow "and something older?" without sending the whole history.
+RECENT_MESSAGES = 6
+
+
+class Understand:
+    def __init__(self, app: App) -> None:
+        self._app = app
+
+    def __call__(self, state: ConversationState) -> dict[str, Any]:
+        library = self._app.library
+        listed = state.get("listed", ())
+        shown = [label(t) for i in listed if (t := library.get(i))]
+        system = build_understand_prompt(library.genres(), shown, state.get("asking", ""))
+        said = self._app.model.generate(
+            [SystemMessage(system), *state["messages"][-RECENT_MESSAGES:]], Understanding
+        )
+        return {"request": self._checked(said, state)}
+
+    def _checked(self, said: Understanding, state: ConversationState) -> Request:
+        library = self._app.library
+        allowed = set(library.genres())
+        genres = frozenset(g.lower() for g in said.genres) & allowed
+        unwanted = frozenset(g.lower() for g in said.not_genres) & allowed
+        people = frozenset(p for name in said.people if (p := library.person(name)))
+        kind = Kind(said.kind) if said.kind else None
+        title_id, matches, unknown = self._title(said, state)
+
+        change = None
+        if said.lasting or said.forget:
+            # "A movie, please" is a wish. Only a statement about taste sets a preference.
+            stated = said.intent is Intent.TASTE_CHANGE
+            change = self._change(said, genres, unwanted, people, kind if stated else None)
+        wishes = Wishes(
+            kind=kind,
+            genres=genres,
+            not_genres=unwanted,
+            year_from=said.year_from,
+            year_to=said.year_to,
+            people=people,
+            like_title=title_id if said.intent is Intent.RECOMMEND else None,
+            mood=said.mood,
+        )
+        return Request(
+            intent=said.intent,
+            wishes=wishes,
+            title_id=title_id,
+            matches=matches,
+            unknown_title=unknown,
+            verdict=Verdict(said.verdict) if said.verdict else None,
+            watchlist=said.watchlist,
+            change=change,
+        )
+
+    def _title(
+        self, said: Understanding, state: ConversationState
+    ) -> tuple[TitleId | None, tuple[TitleId, ...], str | None]:
+        """The title meant: a position on screen, a name, or the one being talked about."""
+        listed = state.get("listed", ())
+        if said.reference and said.reference <= len(listed):
+            return listed[said.reference - 1], (), None
+        if said.title:
+            found = self._app.library.find(said.title)
+            if len(found) == 1:
+                return found[0].id, (), None
+            if found:
+                return None, tuple(t.id for t in found), None
+            return None, (), said.title
+        if said.intent in (Intent.RATE, Intent.WATCHLIST, Intent.TITLE_INFO):
+            return state.get("focus"), (), None
+        return None, (), None
+
+    def _change(
+        self,
+        said: Understanding,
+        genres: frozenset[str],
+        unwanted: frozenset[str],
+        people: frozenset[PersonId],
+        kind: Kind | None,
+    ) -> TasteChange | None:
+        if said.forget:
+            change = TasteChange(
+                forget_genres=genres | unwanted,
+                forget_people=people,
+                forget_kind=kind is not None,
+                forget_note=not (genres or unwanted or people or kind),
+            )
+        else:
+            change = TasteChange(
+                like_genres=genres - unwanted,
+                avoid_genres=unwanted,
+                like_people=people,
+                kind=kind,
+                note=said.note,
+            )
+        return None if change == TasteChange() else change

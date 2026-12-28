@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import Engine, create_engine, text
 from testcontainers.community.postgres import PostgresContainer
 
-from nextchair.data.migrate import upgrade
+from nextwatch.data.migrate import upgrade
 
 
 @pytest.fixture(scope="session")
@@ -20,5 +20,5 @@ def engine(database_url: str) -> Iterator[Engine]:
     engine = create_engine(database_url)
     yield engine
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE customer, service, professional CASCADE"))
+        connection.execute(text("TRUNCATE app_user, title, person CASCADE"))
     engine.dispose()

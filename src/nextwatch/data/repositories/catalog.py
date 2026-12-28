@@ -1,0 +1,91 @@
+from collections import defaultdict
+from collections.abc import Sequence
+
+from sqlalchemy import Connection, delete, select
+from sqlalchemy.dialects.postgresql import insert
+
+from nextwatch.data.tables import person, title, title_genre, title_person
+from nextwatch.domain.entities.title import Credit, Kind, Role, Title
+from nextwatch.domain.value_objects.ids import PersonId, TitleId
+
+
+class SqlCatalogRepository:
+    def __init__(self, connection: Connection) -> None:
+        self._connection = connection
+
+    def load(self) -> Sequence[Title]:
+        genres: defaultdict[str, set[str]] = defaultdict(set)
+        for row in self._connection.execute(select(title_genre)):
+            genres[row.title_id].add(row.genre)
+        credits: defaultdict[str, list[Credit]] = defaultdict(list)
+        joined = (
+            select(title_person.c.title_id, title_person.c.role, person.c.id, person.c.name)
+            .join(person, person.c.id == title_person.c.person_id)
+            .order_by(title_person.c.position)
+        )
+        for credit in self._connection.execute(joined):
+            credits[credit.title_id].append(
+                Credit(PersonId(credit.id), credit.name, Role(credit.role))
+            )
+        return tuple(
+            Title(
+                id=TitleId(row.id),
+                kind=Kind(row.kind),
+                name=row.name,
+                year=row.year,
+                description=row.description,
+                popularity=row.popularity,
+                genres=frozenset(genres[row.id]),
+                credits=tuple(credits[row.id]),
+            )
+            for row in self._connection.execute(select(title))
+        )
+
+    def save(self, titles: Sequence[Title]) -> None:
+        if not titles:
+            return
+        statement = insert(title)
+        self._connection.execute(
+            statement.on_conflict_do_update(
+                index_elements=[title.c.id],
+                set_={
+                    c: statement.excluded[c]
+                    for c in ("kind", "name", "year", "description", "popularity")
+                },
+            ),
+            [
+                {
+                    "id": t.id,
+                    "kind": t.kind.value,
+                    "name": t.name,
+                    "year": t.year,
+                    "description": t.description,
+                    "popularity": t.popularity,
+                }
+                for t in titles
+            ],
+        )
+        ids = [t.id for t in titles]
+        self._connection.execute(delete(title_genre).where(title_genre.c.title_id.in_(ids)))
+        self._connection.execute(delete(title_person).where(title_person.c.title_id.in_(ids)))
+        if genres := [{"title_id": t.id, "genre": g} for t in titles for g in t.genres]:
+            self._connection.execute(insert(title_genre), genres)
+        people = {c.person_id: c.name for t in titles for c in t.credits}
+        if people:
+            self._connection.execute(
+                insert(person).on_conflict_do_nothing(),
+                [{"id": key, "name": name} for key, name in people.items()],
+            )
+        credits = {
+            (t.id, c.person_id, c.role.value): position
+            for t in titles
+            for position, c in enumerate(t.credits)
+        }
+        if credits:
+            self._connection.execute(
+                insert(title_person),
+                [
+                    {"title_id": t, "person_id": p, "role": r, "position": n}
+                    for (t, p, r), n in credits.items()
+                ],
+            )

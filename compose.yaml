@@ -2,10 +2,10 @@ services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-nextchair}
+      POSTGRES_USER: ${POSTGRES_USER:-nextwatch}
       # No default: the password must come from the environment (NFR-01).
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: ${POSTGRES_DB:-nextchair}
+      POSTGRES_DB: ${POSTGRES_DB:-nextwatch}
     ports:
       # Local connections only.
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"

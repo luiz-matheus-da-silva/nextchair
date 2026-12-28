@@ -6,8 +6,8 @@ from langchain_ollama import ChatOllama
 from langchain_openrouter import ChatOpenRouter
 from pydantic import SecretStr
 
-from nextchair.agent.llm.factory import build_chat_model, build_structured_model
-from nextchair.config import Settings
+from nextwatch.agent.llm.factory import build_chat_model, build_structured_model
+from nextwatch.config import Settings
 
 
 def settings(**values: Any) -> Settings:

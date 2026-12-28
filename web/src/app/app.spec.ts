@@ -15,70 +15,55 @@ function setUp(...extra: Provider[]): HttpTestingController {
   return TestBed.inject(HttpTestingController);
 }
 
+// The first load of the icon library takes several seconds under the test runner.
+const SLOW = 30_000;
+
 describe('web chat', () => {
-  it('asks for an account first', async () => {
-    const http = setUp();
-    const harness = await RouterTestingHarness.create();
-    const arriving = harness.navigateByUrl('/');
-    const request = await vi.waitFor(() => http.expectOne('/api/session'));
-    request.flush({}, { status: 401, statusText: 'Unauthorized' });
-    await arriving;
+  it(
+    'asks for an account first',
+    async () => {
+      const http = setUp();
+      const harness = await RouterTestingHarness.create();
+      const arriving = harness.navigateByUrl('/');
+      const request = await vi.waitFor(() => http.expectOne('/api/session'));
+      request.flush({}, { status: 401, statusText: 'Unauthorized' });
+      await arriving;
 
-    expect(harness.routeNativeElement?.textContent).toContain('Who is booking?');
-    // The first load of the icon library takes several seconds under the test runner.
-  }, 30_000);
+      expect(harness.routeNativeElement?.textContent).toContain('Who is watching?');
+    },
+    SLOW,
+  );
 
-  it('shows what was left waiting', async () => {
-    const http = setUp();
-    const harness = await RouterTestingHarness.create();
-    const arriving = harness.navigateByUrl('/');
-    const request = await vi.waitFor(() => http.expectOne('/api/session'));
-    request.flush({ id: '1', name: 'Ana', pending: 'Book it? (yes/no)' });
-    await arriving;
-    await harness.fixture.whenStable();
+  it(
+    'shows the last reply with its options',
+    async () => {
+      const http = setUp();
+      const harness = await RouterTestingHarness.create();
+      const arriving = harness.navigateByUrl('/');
+      const request = await vi.waitFor(() => http.expectOne('/api/session'));
+      request.flush({
+        id: '1',
+        name: 'Rita',
+        last: { reply: 'Hello!', options: ['My watchlist'] },
+      });
+      await arriving;
+      await harness.fixture.whenStable();
 
-    expect(harness.routeNativeElement?.textContent).toContain('Book it?');
-  });
+      expect(harness.routeNativeElement?.textContent).toContain('My watchlist');
+    },
+    SLOW,
+  );
 
-  it('sends one message at a time', () => {
+  it('sends one message at a time and takes the options from the server', () => {
     const http = setUp(ChatStore);
     const chat = TestBed.inject(ChatStore);
     chat.start(null);
 
-    chat.send('yes');
-    chat.send('yes');
-    http.expectOne('/api/chat/messages').flush({ reply: 'Booked.' });
+    chat.send('a thriller');
+    chat.send('a thriller');
+    http.expectOne('/api/chat/messages').flush({ reply: 'Here', options: ['Something else'] });
 
-    expect(chat.messages().map((m) => m.text)).toEqual([expect.any(String), 'yes', 'Booked.']);
-    expect(chat.busy()).toBe(false);
-  });
-
-  it('offers buttons only while a yes or no is expected', () => {
-    const http = setUp(ChatStore);
-    const chat = TestBed.inject(ChatStore);
-    chat.start(null);
-    expect(chat.asksYesOrNo()).toBe(false);
-
-    chat.send('haircut');
-    http.expectOne('/api/chat/messages').flush({ reply: 'Book it? (yes/no)' });
-    expect(chat.asksYesOrNo()).toBe(true);
-
-    chat.send('yes');
-    expect(chat.asksYesOrNo()).toBe(false);
-  });
-
-  it('offers first steps at the start and after a welcome', () => {
-    const http = setUp(ChatStore);
-    const chat = TestBed.inject(ChatStore);
-    chat.start(null);
-    expect(chat.offersStarters()).toBe(true);
-
-    chat.send('haircut');
-    http.expectOne('/api/chat/messages').flush({ reply: 'Which day would you like?' });
-    expect(chat.offersStarters()).toBe(false);
-
-    chat.send('oi');
-    http.expectOne('/api/chat/messages').flush({ reply: 'Hello! I can help you: ...' });
-    expect(chat.offersStarters()).toBe(true);
+    expect(chat.messages().map((m) => m.text)).toEqual(['a thriller', 'Here']);
+    expect(chat.options()).toEqual(['Something else']);
   });
 });

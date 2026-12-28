@@ -1,0 +1,76 @@
+"""Table definitions used by the repositories. The migrations create them."""
+
+from sqlalchemy import Column, DateTime, Integer, MetaData, Table, Text, Uuid
+
+metadata = MetaData()
+
+app_user = Table(
+    "app_user",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+title = Table(
+    "title",
+    metadata,
+    Column("id", Text, primary_key=True),
+    Column("kind", Text, nullable=False),
+    Column("name", Text, nullable=False),
+    Column("year", Integer, nullable=False),
+    Column("description", Text, nullable=False),
+    Column("popularity", Integer, nullable=False),
+)
+title_genre = Table(
+    "title_genre",
+    metadata,
+    Column("title_id", Text, primary_key=True),
+    Column("genre", Text, primary_key=True),
+)
+person = Table(
+    "person", metadata, Column("id", Text, primary_key=True), Column("name", Text, nullable=False)
+)
+title_person = Table(
+    "title_person",
+    metadata,
+    Column("title_id", Text, primary_key=True),
+    Column("person_id", Text, primary_key=True),
+    Column("role", Text, primary_key=True),
+    Column("position", Integer, nullable=False),
+)
+rating = Table(
+    "rating",
+    metadata,
+    Column("user_id", Uuid, primary_key=True),
+    Column("title_id", Text, primary_key=True),
+    Column("verdict", Text, nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+watchlist = Table(
+    "watchlist",
+    metadata,
+    Column("user_id", Uuid, primary_key=True),
+    Column("title_id", Text, primary_key=True),
+    Column("added_at", DateTime(timezone=True), nullable=False),
+)
+taste = Table(
+    "taste",
+    metadata,
+    Column("user_id", Uuid, primary_key=True),
+    Column("kind_preference", Text),
+    Column("note", Text),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+taste_genre = Table(
+    "taste_genre",
+    metadata,
+    Column("user_id", Uuid, primary_key=True),
+    Column("genre", Text, primary_key=True),
+    Column("liked", Integer, nullable=False),
+)
+taste_person = Table(
+    "taste_person",
+    metadata,
+    Column("user_id", Uuid, primary_key=True),
+    Column("person_id", Text, primary_key=True),
+)

@@ -1,1 +1,0 @@
-"""NextChair: conversational booking assistant."""

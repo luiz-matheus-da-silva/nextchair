@@ -2,124 +2,84 @@
 
 ## 1. Stack
 
-| Concern | Choice | Why |
-|---|---|---|
-| Language | Python 3.12 | Mature support across the libraries below |
-| Packaging | uv | Fast, reproducible lock file |
-| Agent flow | LangGraph | Explicit graph, checkpoints, interrupts |
-| LLM access | LangChain + `langchain-openrouter` and `langchain-ollama` | Cloud or local models, chosen by configuration |
-| Schemas | Pydantic v2 | Structured output and validation |
-| Database | PostgreSQL 17 | Exclusion constraints prevent overlaps |
-| Data access | SQLAlchemy 2, psycopg 3, Alembic | Typed queries and versioned migrations |
-| API | FastAPI | Pydantic-native, automatic OpenAPI |
-| Web chat | Angular + TypeScript | Typed, component-based front end in `web/` |
-| Tests | pytest, Testcontainers | Real database, fake model |
-| Quality | Ruff, mypy | Lint, format, types |
-| Local run | Docker Compose | One command for the database |
-| CI | GitHub Actions | Lint, types and tests on every push |
+Python 3.12, uv, LangGraph, LangChain (OpenRouter, Gemini, Ollama), Pydantic v2, PostgreSQL 17,
+SQLAlchemy 2 Core, psycopg 3, Alembic, FastAPI, Angular, pytest with Testcontainers, Ruff, mypy.
 
-Exact versions are pinned by `uv.lock` when the project is created.
+One database. A second one (vector or graph) is added only when a requirement needs a question
+PostgreSQL cannot answer.
 
 ## 2. Layers
 
 ```
-src/nextchair/
-  domain/       # pure rules, no I/O
-    entities/       # objects with an ID
-    value_objects/  # immutable values and IDs
-    rules/          # calculations over several objects
-  services/     # application layer
-    ports/          # interfaces the use cases need
-    use_cases/      # book, cancel, reschedule (from T13)
-  data/         # repositories/, migrations/
-  agent/        # graph, nodes, prompts, tools, model port and client
+src/nextwatch/
+  domain/       # pure rules: titles, taste, candidate filtering and ranking
+    entities/  value_objects/  rules/
+  services/     # ports/ and use_cases/
+  data/         # repositories/, migrations/, checkpoints
+  agent/        # graph/, nodes/, prompts/, schemas/, llm/
   channels/     # cli/, api/
-  bootstrap.py  # composition root: builds objects and injects them
-  config.py
+  bootstrap.py  # composition root
 web/            # Angular web chat
-tests/          # unit, integration
-evals/          # conversation dataset and runner
 ```
 
-The back end uses **ports and adapters** (hexagonal) with a pure core.
-Dependencies point inward: `channels -> agent -> services -> domain`.
-`data` implements the ports defined in `services`. Only `bootstrap.py` knows the concrete classes.
-`web` talks to the back end only through the HTTP API and holds no business rules.
-In development the Angular server proxies to the API; otherwise FastAPI serves the built files, so both share one origin.
+Ports and adapters with a pure core. Dependencies point inward:
+`channels -> agent -> services -> domain`. `data` implements the ports of `services`.
+Only `bootstrap.py` knows the concrete classes.
 
 ## 3. Graph
 
 ```
-START -> understand -> route
-  book / reschedule -> collect_details -> find_slots -> confirm (interrupt) -> commit -> remember
-  cancel            -> select_appointment -> confirm (interrupt) -> commit -> remember
-  (reschedule selects the appointment first, too)
-  question / list   -> answer
-  profile update    -> update_profile
-all paths -> summarize_if_needed -> END
+START -> read_shortcut --matched--> act
+              |
+              v
+          understand (model: message + recent turns + pending question + options shown)
+              |
+              v
+   recommend  -> search (code) -> choose (model) -> check (code) -> reply
+   feedback   -> resolve title (code) -> save -> reply
+   watchlist  -> reply
+   taste      -> show / save / remove / confirm erase
+   title info -> reply from the catalogue
+   greeting, help, other -> welcome
 ```
 
-- `understand`: one structured model call returning intent and entities.
-- `find_slots`, `commit`: plain code, no model.
-- State: messages, intent, booking draft, offered slots, summary.
-- `customer_id` travels in the runtime context, not in the state the model can influence.
+- **Pending question:** `Prompt(kind, options)` in state. Every node that asks something sets it.
+- **Understand:** one structured call returning the intent and the wishes. It names things; code
+  matches names against the catalogue.
+- **Search:** code filters out seen, disliked and already shown, scores the rest and keeps 20.
+- **Choose:** the model picks up to 3 of those by number and writes one sentence each. A number
+  outside the list is dropped. If the call fails, code takes the best ranked (AC-07).
+- `user_id` travels in the runtime context, never in the state.
 
-## 4. Memory
+## 4. Ranking
+
+`score = 3 * wanted genres matched + 2 * liked genres matched + 2 * liked people matched
++ 2 * genres shared with the "like" title + popularity (0 to 1)`.
+Unwanted and avoided genres exclude a title, unless the user asks for that genre now.
+Popularity is the number of Wikipedia editions about the title.
+
+## 5. Memory
 
 | Memory | Storage | Key |
 |---|---|---|
-| Conversation | `PostgresSaver` checkpointer | customer ID and thread ID |
-| Profile | `customer_profile` table | customer ID |
-| Summary | graph state | thread ID |
+| Conversation and pending question | PostgreSQL checkpointer | user ID and thread ID |
+| Ratings, watchlist, taste | PostgreSQL tables | user ID |
 
-The checkpointer creates and versions its own tables: `nextchair migrate` runs its `setup()` after
-Alembic. It may only rebuild the classes listed in `agent/graph/serialization.py`. The terminal
-client keeps one thread per customer. Unfinished work expires after 30 idle minutes (FR-47),
-so an old "yes" cannot confirm something the customer no longer sees. Stored messages are removed
-only by data deletion (T33).
+The model sees the recent turns and a short summary of the taste, as data.
 
-The profile is never sent to the model: code reads it and fills in the booking. "The usual" is
-recognised by code, and it means the usual service and preferred professional. What the message
-says wins over the profile.
+## 6. Data model
 
-The profile is a relational table, not a free-form store: its fields are known and must be validated.
+- `app_user(id, name, created_at)`
+- `title(id, kind, name, year, description, popularity)`; `id` is the Wikidata ID
+- `title_genre(title_id, genre)`
+- `person(id, name)`, `title_person(title_id, person_id, role)`
+- `rating(user_id, title_id, verdict, updated_at)`: liked, disliked or seen
+- `watchlist(user_id, title_id, added_at)`
+- `taste(user_id, kind_preference, note, version, updated_at)`
+- `taste_genre(user_id, genre, liked)`, `taste_person(user_id, person_id)`
 
-## 5. Data model
-
-- `customer(id, name, created_at)`
-- `customer_profile(customer_id, usual_service_id, preferred_professional_id, preferred_days, preferred_time, notes, version, updated_at)`
-- `customer_avoided_professional(customer_id, professional_id)`
-- `service(id, name, duration_minutes, price_cents, currency, active)`
-- `professional(id, name, active)`
-- `professional_service(professional_id, service_id)`
-- `working_hours(professional_id, weekday, starts_at, ends_at)` with one row per period, so breaks are gaps
-- `appointment(id, customer_id, professional_id, service_id, period tstzrange, status, starts_at_local, timezone, version, idempotency_key unique, created_at, cancelled_at)`
-
-- IDs are UUIDs, so they cannot be guessed or counted.
-- `version` starts at 1 and grows with every change. An update names the version it read, and
-  fails if the row changed meanwhile (NFR-11). The HTTP API can expose it as an `ETag`.
-- `starts_at_local` and `timezone` record what the customer agreed to. `period` is derived from
-  them, and is recomputed if the time zone rules change.
-
-Overlap protection (requires the `btree_gist` extension):
-
-```sql
-ALTER TABLE appointment ADD CONSTRAINT no_professional_overlap
-  EXCLUDE USING gist (professional_id WITH =, period WITH &&) WHERE (status = 'booked');
-ALTER TABLE appointment ADD CONSTRAINT no_customer_overlap
-  EXCLUDE USING gist (customer_id WITH =, period WITH &&) WHERE (status = 'booked');
-```
-
-Times are stored as `timestamptz` and converted to the shop's zone only at the edges.
-
-The limit of 3 future appointments (FR-36) is checked in the booking transaction, with the customer row locked.
-
-## 6. Identity limitation
-
-v1 has no authentication (FR-56): this is an educational project. The CLI takes `--customer`; the web
-chat keeps the random account ID in an `HttpOnly`, `SameSite=Strict` cookie. Whoever knows an ID can
-use the account, so IDs are random, never listed, and the API listens on this computer only. A real
-deployment would need verified identity (for example, a one-time code).
+Primary keys prevent duplicates; foreign keys tie every row to an existing user and title.
+Erasing a user's memory deletes their rows and their conversations.
 
 ## 7. HTTP API
 
@@ -127,98 +87,46 @@ deployment would need verified identity (for example, a one-time code).
 |---|---|---|
 | POST | `/account` | Create an account with a name |
 | PUT, GET, DELETE | `/session` | Use an account by its ID, read it, leave it |
-| POST | `/chat/messages` | Send a message or a confirmation, receive the reply |
-| GET | `/appointments` | Upcoming appointments of the session's customer |
-| GET | `/health` | Liveness and database check |
+| POST | `/chat/messages` | Send a message; returns the reply and its options |
+| GET | `/watchlist` | The user's watchlist |
+| GET | `/health` | Liveness |
 
-## 8. Web chat design
+Errors use RFC 9457. The account ID is kept in an `HttpOnly`, `SameSite=Strict` cookie. Whoever
+knows an ID can use the account, so IDs are random and never listed, and the API listens on this
+computer only.
 
-**Direction:** a calm barbershop counter: warm paper, dark ink, the blue of the barber pole and a little brass.
+## 8. Web design
 
-**Layout** follows the container and grid ideas of [Semantic UI](https://semantic-ui.com/usage/layout.html),
-written in our own CSS. The library is not installed: it depends on jQuery and its last release is from 2022.
+One centred column (max 723px), conversation anchored above the message box.
 
-- Breakpoints: 768, 992 and 1200 px.
-- One centered column, at most 723 px. Full width with 16 px sides below 768 px.
-- Spacing in multiples of 4 px. Radius: 6 px for controls, 10 px for cards.
-- Borders, no shadows.
+| Token | Value |
+|---|---|
+| `--paper` | `#14161B` |
+| `--surface` | `#1D2027` |
+| `--ink` | `#ECEDEF` |
+| `--ink-muted` | `#A3A8B4` |
+| `--line` | `#2E323C` |
+| `--line-strong` | `#6B7180` |
+| `--accent` | `#F2B544` |
+| `--accent-ink` | `#1A1408` |
+| `--danger` | `#FF8A80` |
 
-**Colors** (light theme)
+Dark, because people choose what to watch in the evening. Source Sans 3 served by the app, 4px
+spacing, radius 6 and 10, borders without shadows, Lucide icons beside their labels, targets of at
+least 44px, `prefers-reduced-motion` respected.
 
-| Token | Value | Use |
-|---|---|---|
-| `--paper` | `#F5F2EC` | page background |
-| `--surface` | `#FFFFFF` | assistant messages, cards, inputs |
-| `--ink` | `#22262B` | main text |
-| `--ink-soft` | `#4C535C` | secondary text |
-| `--ink-muted` | `#636B74` | times, hints |
-| `--line` | `#DDD7CC` | dividers, decoration only |
-| `--line-strong` | `#8C857A` | input and button borders |
-| `--pole` | `#1F4E6B` | primary button, customer messages, focus ring |
-| `--pole-dark` | `#173C53` | hover and pressed |
-| `--brass` | `#8A5A14` | price and slot highlight |
-| `--danger` | `#A3312A` | errors, cancel |
-| `--success` | `#2E6844` | confirmed |
-
-Text colors have at least 4.5:1 contrast on `--paper` and `--surface`; `--line-strong` has at least 3:1.
-White text is used on `--pole`, `--pole-dark` and `--danger`.
-
-**Typography:** Source Sans 3, served by the app, with a `system-ui` fallback.
-
-| Role | Size / line height | Weight |
-|---|---|---|
-| Caption | 14 / 20 px | 400 |
-| Body and inputs | 16 / 24 px | 400 |
-| Card title | 20 / 28 px | 600 |
-| Page title | 25 / 32 px | 700 |
-
-Sizes are written in `rem`. Times and prices use `font-variant-numeric: tabular-nums`.
-
-## 9. Design patterns and code rules
-
-### Back-end patterns
+## 9. Patterns and code rules
 
 | Pattern | Where | Purpose |
 |---|---|---|
 | Ports and adapters | `services` (`Protocol`), `data` | rules do not depend on the database |
-| Repository | `data` | keeps SQL in one place |
-| Unit of Work | `data` | one transaction, so reschedule is atomic (FR-32) |
-| Constructor injection | `bootstrap.py` | replaceable clock and model (NFR-08) |
+| Repository, Unit of Work | `data` | SQL in one place, one transaction |
+| Constructor injection | `bootstrap.py` | replaceable clock and model |
 | State graph | `agent` | explicit conversation flow |
 
-### Front-end architecture
+SOLID: one job per use case, node or component; new channels and models are new adapters; small
+ports; `services` and `agent` depend on ports. Not an interface for every class.
 
-Feature-based, with smart and presentational components.
+Front end: feature folders, standalone `OnPush` components, only stores call the API.
 
-```
-web/src/app/
-  core/            # API client, interceptors, error handling
-  shared/ui/       # presentational components: button, message, card
-  features/chat/   # chat page, chat store (signals), models
-```
-
-- Standalone components with `OnPush` change detection.
-- Presentational components only use inputs and outputs.
-- Only the chat store calls the API client; components read signals from the store.
-
-### SOLID
-
-| Principle | Rule here |
-|---|---|
-| Single responsibility | one use case, node or component does one job |
-| Open/closed | a new channel or model is a new adapter; rules stay unchanged |
-| Liskov substitution | fakes used in tests behave like the real implementations |
-| Interface segregation | small ports, one per need |
-| Dependency inversion | `services` and `agent` depend on ports, never on concrete classes |
-
-SOLID does not mean an interface for every class: add a port where there is I/O or a second implementation.
-
-### Folders
-
-Group files in folders by role, so they are easy to find. Tests mirror the source folders.
-Create a folder when it gets its first file.
-
-### Comments
-
-Comment **why**, not what: business rules (with the requirement ID), non-obvious decisions and
-workarounds. Public ports and use cases have a short docstring. No commented-out code.
+Folders group files by role; tests mirror them. Comment why, not what, citing requirement IDs.

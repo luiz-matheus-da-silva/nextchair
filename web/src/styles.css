@@ -1,17 +1,16 @@
 /* Tokens from specs/design.md, section 8. Components use these names, never raw colours. */
 :root {
-  --paper: #f5f2ec;
-  --surface: #ffffff;
-  --ink: #22262b;
-  --ink-soft: #4c535c;
-  --ink-muted: #636b74;
-  --line: #ddd7cc;
-  --line-strong: #8c857a;
-  --pole: #1f4e6b;
-  --pole-dark: #173c53;
-  --brass: #8a5a14;
-  --danger: #a3312a;
-  --success: #2e6844;
+  color-scheme: dark;
+  --paper: #14161b;
+  --surface: #1d2027;
+  --ink: #ecedef;
+  --ink-muted: #a3a8b4;
+  --line: #2e323c;
+  --line-strong: #6b7180;
+  --accent: #f2b544;
+  --accent-hover: #ffc761;
+  --accent-ink: #1a1408;
+  --danger: #ff8a80;
 
   --radius-control: 6px;
   --radius-card: 10px;
@@ -32,7 +31,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--pole);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -65,6 +64,7 @@ input {
   min-width: 0;
   padding: 0 12px;
   background: var(--surface);
+  color: var(--ink);
 }
 
 button {
@@ -73,15 +73,15 @@ button {
   justify-content: center;
   gap: 6px;
   padding: 0 20px;
-  border-color: var(--pole);
-  background: var(--pole);
-  color: #fff;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
   cursor: pointer;
 }
 
 button:hover:enabled {
-  background: var(--pole-dark);
+  background: var(--accent-hover);
 }
 
 button.quiet {
@@ -91,7 +91,8 @@ button.quiet {
 }
 
 button.quiet:hover:enabled {
-  background: var(--paper);
+  border-color: var(--accent);
+  background: var(--surface);
 }
 
 :disabled {
@@ -109,7 +110,7 @@ button.quiet:hover:enabled {
 }
 
 input:hover:enabled {
-  border-color: var(--pole);
+  border-color: var(--accent);
 }
 
 button {

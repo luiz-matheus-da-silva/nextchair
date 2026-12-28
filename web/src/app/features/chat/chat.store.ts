@@ -1,23 +1,6 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { Api } from '../../core/api';
+import { Injectable, inject, signal } from '@angular/core';
+import { Answer, Api } from '../../core/api';
 import { Message } from './message';
-
-export const GREETING =
-  'Ask about services and opening hours, or book, move and cancel appointments.';
-/** How the server's welcome begins (FR-57). */
-const WELCOME_START = 'Hello! I can help you';
-
-/** First steps for someone who does not know what to type. Each is sent as a message. */
-export const STARTERS = [
-  { label: 'Book an appointment', icon: 'book', text: 'I want to book an appointment' },
-  {
-    label: 'Services and prices',
-    icon: 'prices',
-    text: 'What services do you offer and how much are they?',
-  },
-  { label: 'Opening hours', icon: 'hours', text: 'What are your opening hours?' },
-  { label: 'My appointments', icon: 'mine', text: 'What are my appointments?' },
-] as const;
 
 const UNREACHABLE = 'I could not be reached. Please try again in a moment.';
 
@@ -26,42 +9,37 @@ const UNREACHABLE = 'I could not be reached. Please try again in a moment.';
 export class ChatStore {
   private readonly api = inject(Api);
   private readonly list = signal<readonly Message[]>([]);
+  private readonly offered = signal<readonly string[]>([]);
   private readonly waiting = signal(false);
   readonly messages = this.list.asReadonly();
+  /** Shortcuts the server offers for the current reply. */
+  readonly options = this.offered.asReadonly();
   readonly busy = this.waiting.asReadonly();
-  /** The server ends every confirmation this way. */
-  readonly asksYesOrNo = computed(() => {
-    const last = this.list().at(-1);
-    return last?.from === 'assistant' && last.text.trimEnd().endsWith('(yes/no)');
-  });
 
-  readonly offersStarters = computed(() => {
-    const last = this.list().at(-1);
-    return (
-      last?.from === 'assistant' && (last.text === GREETING || last.text.startsWith(WELCOME_START))
-    );
-  });
-
-  start(pending: string | null): void {
-    const greeting = pending ? `Where we stopped:\n${pending}` : GREETING;
-    this.list.set([{ from: 'assistant', text: greeting }]);
+  start(last: Answer | null): void {
+    this.list.set(last ? [{ from: 'assistant', text: last.reply }] : []);
+    this.offered.set(last?.options ?? []);
   }
 
   send(text: string): void {
-    // One message at a time, so that a double click cannot send a second "yes".
+    // One message at a time, so that a double click cannot answer twice.
     if (this.waiting() || !text.trim()) {
       return;
     }
+    const previous = this.offered();
     this.add({ from: 'customer', text: text.trim() });
+    this.offered.set([]);
     this.waiting.set(true);
     this.api.send(text.trim()).subscribe({
-      next: ({ reply }) => this.finish(reply),
-      error: () => this.finish(UNREACHABLE),
+      next: ({ reply, options }) => this.finish(reply, options),
+      // The shortcuts stay, so that the answer can be tried again.
+      error: () => this.finish(UNREACHABLE, previous),
     });
   }
 
-  private finish(reply: string): void {
+  private finish(reply: string, options: readonly string[]): void {
     this.add({ from: 'assistant', text: reply });
+    this.offered.set(options);
     this.waiting.set(false);
   }
 
