@@ -70,8 +70,9 @@ ollama pull embeddinggemma
 uv run nextwatch embed     # after seed and posters; a few minutes, then only what changed
 ```
 
-Without it, everything works and subjects are matched by keyword text alone. In a test with 10
-requests kept aside, recall at 20 went from 45% to 77% ([measurements](specs/design.md)).
+Without it, everything works and subjects are matched by keyword text alone. The search is
+evaluated with real requests whose expected titles are set beforehand, using recall at 20, one set
+to tune it and another kept aside for testing ([method](specs/design.md)).
 
 If you already have a database from an earlier version, `docker compose up -d` replaces the image
 and keeps the data; then run `uv run nextwatch migrate`.
