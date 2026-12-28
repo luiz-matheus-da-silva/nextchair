@@ -28,6 +28,7 @@ class _Title(_Strict):
     popularity: int = Field(ge=0)
     genres: list[str] = Field(min_length=1)
     people: list[_Person]
+    tmdb: int | None = None
 
 
 def read_catalogue(path: Path) -> list[Title]:
@@ -41,6 +42,7 @@ def read_catalogue(path: Path) -> list[Title]:
             description=item.description,
             popularity=item.popularity,
             genres=frozenset(item.genres),
+            tmdb_id=item.tmdb,
             credits=tuple(Credit(PersonId(p.id), p.name, p.role) for p in item.people),
         )
         for item in map(_Title.model_validate, raw)

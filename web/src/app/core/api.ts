@@ -6,6 +6,12 @@ export interface Answer {
   readonly reply: string;
   /** What can be answered with, besides free text. */
   readonly options: readonly string[];
+  /** Titles the reply lists, to draw as posters. */
+  readonly cards: readonly Card[];
+}
+
+export interface Card extends TitleSummary {
+  readonly reason: string;
 }
 
 export interface Account {
@@ -24,6 +30,8 @@ export interface TitleSummary {
   readonly stars: number | null;
   readonly verdict: 'liked' | 'disliked' | 'seen' | null;
   readonly in_watchlist: boolean;
+  /** Address of the poster image, when TMDB has one. */
+  readonly poster: string | null;
 }
 
 export interface Review {
@@ -50,16 +58,24 @@ export interface TitlePage {
 export interface Facets {
   readonly genres: readonly string[];
   readonly decades: readonly number[];
+  /** True when posters are shown, so their source is credited. */
+  readonly posters: boolean;
 }
 
 export interface Suggested extends TitleSummary {
   readonly reason: string | null;
 }
 
-export interface Recommendations {
+export interface Row {
+  readonly title: string;
+  readonly items: readonly TitleSummary[];
+}
+
+export interface Home {
   readonly personal: boolean;
   readonly reviews: number;
-  readonly items: readonly Suggested[];
+  readonly pick: Suggested | null;
+  readonly rows: readonly Row[];
 }
 
 export interface TitleFilters {
@@ -124,7 +140,11 @@ export class Api {
     return listed ? this.http.put(url, null) : this.http.delete(url);
   }
 
-  recommendations(): Observable<Recommendations> {
-    return this.http.get<Recommendations>('/api/recommendations');
+  home(): Observable<Home> {
+    return this.http.get<Home>('/api/home');
+  }
+
+  similar(id: string): Observable<readonly TitleSummary[]> {
+    return this.http.get<TitleSummary[]>(`/api/titles/${encodeURIComponent(id)}/similar`);
   }
 }

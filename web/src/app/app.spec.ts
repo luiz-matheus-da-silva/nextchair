@@ -8,6 +8,21 @@ import { vi } from 'vitest';
 import { routes } from './app.routes';
 import { ChatStore } from './features/chat/chat.store';
 
+// The first load of the icon library takes several seconds under the test runner.
+const SLOW = 30_000;
+
+const ORBIT = {
+  id: 'Q5',
+  name: 'Orbit',
+  year: 2015,
+  kind: 'movie',
+  genres: ['drama'],
+  stars: null,
+  verdict: null,
+  in_watchlist: false,
+  poster: null,
+};
+
 function setUp(...extra: Provider[]): HttpTestingController {
   TestBed.configureTestingModule({
     providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), ...extra],
@@ -15,10 +30,18 @@ function setUp(...extra: Provider[]): HttpTestingController {
   return TestBed.inject(HttpTestingController);
 }
 
-// The first load of the icon library takes several seconds under the test runner.
-const SLOW = 30_000;
+/** Opens an address with an account already in use. */
+async function open(url: string, last = { reply: 'Hello!', options: [] as string[], cards: [] }) {
+  const http = setUp();
+  const harness = await RouterTestingHarness.create();
+  const arriving = harness.navigateByUrl(url);
+  const session = await vi.waitFor(() => http.expectOne('/api/session'));
+  session.flush({ id: '1', name: 'Rita', last });
+  await arriving;
+  return { http, harness };
+}
 
-describe('web chat', () => {
+describe('web app', () => {
   it(
     'asks for an account first',
     async () => {
@@ -37,16 +60,11 @@ describe('web chat', () => {
   it(
     'shows the last reply with its options',
     async () => {
-      const http = setUp();
-      const harness = await RouterTestingHarness.create();
-      const arriving = harness.navigateByUrl('/');
-      const request = await vi.waitFor(() => http.expectOne('/api/session'));
-      request.flush({
-        id: '1',
-        name: 'Rita',
-        last: { reply: 'Hello!', options: ['My watchlist'] },
+      const { harness } = await open('/chat', {
+        reply: 'Hello!',
+        options: ['My watchlist'],
+        cards: [],
       });
-      await arriving;
       await harness.fixture.whenStable();
 
       expect(harness.routeNativeElement?.textContent).toContain('My watchlist');
@@ -54,33 +72,39 @@ describe('web chat', () => {
     SLOW,
   );
 
-  it('sends one message at a time and takes the options from the server', () => {
+  it('sends one message at a time and draws cards in place of the list', () => {
     const http = setUp(ChatStore);
     const chat = TestBed.inject(ChatStore);
     chat.start('1', null);
 
     chat.send('a thriller');
     chat.send('a thriller');
-    http.expectOne('/api/chat/messages').flush({ reply: 'Here', options: ['Something else'] });
+    http.expectOne('/api/chat/messages').flush({
+      reply: 'Here:\n1. Orbit (2015)\nPick one.',
+      options: ['Something else'],
+      cards: [{ ...ORBIT, reason: 'tense' }],
+    });
 
-    expect(chat.messages().map((m) => m.text)).toEqual(['a thriller', 'Here']);
+    expect(chat.messages().map((m) => m.text)).toEqual(['a thriller', 'Here:']);
+    expect(chat.messages()[1].cards?.[0].name).toBe('Orbit');
     expect(chat.options()).toEqual(['Something else']);
   });
 
   it(
-    'says when the suggestions are not personal',
+    'says when the home pick is not personal',
     async () => {
-      const http = setUp();
-      const harness = await RouterTestingHarness.create();
-      const arriving = harness.navigateByUrl('/for-you');
-      const session = await vi.waitFor(() => http.expectOne('/api/session'));
-      session.flush({ id: '1', name: 'Rita', last: { reply: 'Hello!', options: [] } });
-      await arriving;
-      const request = await vi.waitFor(() => http.expectOne('/api/recommendations'));
-      request.flush({ personal: false, reviews: 0, items: [] });
+      const { http, harness } = await open('/');
+      (await vi.waitFor(() => http.expectOne('/api/home'))).flush({
+        personal: false,
+        reviews: 0,
+        pick: { ...ORBIT, reason: null },
+        rows: [{ title: 'Popular movies', items: [ORBIT] }],
+      });
       await harness.fixture.whenStable();
 
-      expect(harness.routeNativeElement?.textContent).toContain('not picked for you');
+      const text = harness.routeNativeElement?.textContent;
+      expect(text).toContain('not picked for you');
+      expect(text).toContain('Popular movies');
     },
     SLOW,
   );
@@ -88,27 +112,10 @@ describe('web chat', () => {
   it(
     'saves a review with its stars',
     async () => {
-      const http = setUp();
-      const harness = await RouterTestingHarness.create();
-      const arriving = harness.navigateByUrl('/titles/Q5');
-      const session = await vi.waitFor(() => http.expectOne('/api/session'));
-      session.flush({ id: '1', name: 'Rita', last: { reply: 'Hello!', options: [] } });
-      await arriving;
-      const title = {
-        id: 'Q5',
-        name: 'Orbit',
-        year: 2015,
-        kind: 'movie',
-        genres: ['drama'],
-        stars: null,
-        verdict: null,
-        in_watchlist: false,
-        description: '',
-        directors: [],
-        cast: [],
-        review: null,
-      };
-      (await vi.waitFor(() => http.expectOne('/api/titles/Q5'))).flush(title);
+      const { http, harness } = await open('/titles/Q5');
+      const detail = { ...ORBIT, description: '', directors: [], cast: [], review: null };
+      (await vi.waitFor(() => http.expectOne('/api/titles/Q5'))).flush(detail);
+      http.expectOne('/api/titles/Q5/similar').flush([]);
       await harness.fixture.whenStable();
       const page = harness.routeNativeElement!;
 

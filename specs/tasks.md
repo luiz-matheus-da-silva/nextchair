@@ -44,3 +44,18 @@ One at a time. Write the test from the requirement, then the code.
 ## M7 Long conversations and operation
 - [x] T32 Summaries (FR-46)
 - [x] T41 Structured logs (NFR-08)
+
+## M8 Posters and redesign
+- [ ] T80 TMDB IDs, poster paths and the credit notice (FR-70, FR-71)
+- [x] T81 App shell: navigation, widths, poster card (FR-75)
+- [x] T82 Home with rows (FR-72)
+- [x] T83 Browse and title pages (FR-74)
+- [x] T84 Poster cards in the chat (FR-73)
+- [x] T85 Check at phone and desktop widths, keyboard and contrast (FR-75)
+
+## M9 Languages (proposed)
+- [ ] T90 Language on the account and in the session (FR-80)
+- [ ] T91 Fixed replies, options, genres and reasons in three languages (FR-81)
+- [ ] T92 Model instructions and eval phrases in three languages (FR-82)
+- [ ] T93 Web texts and the language switch (FR-83)
+- [ ] T94 Title names in Portuguese and Spanish (FR-84)

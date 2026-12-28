@@ -21,6 +21,8 @@ title = Table(
     Column("year", Integer, nullable=False),
     Column("description", Text, nullable=False),
     Column("popularity", Integer, nullable=False),
+    Column("tmdb_id", Integer),
+    Column("poster", Text),
 )
 title_genre = Table(
     "title_genre",

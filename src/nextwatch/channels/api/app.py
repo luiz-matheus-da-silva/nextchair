@@ -19,13 +19,14 @@ from nextwatch.channels.api.account import COOKIE, current_user, remember
 from nextwatch.channels.api.schemas import (
     Account,
     Answer,
+    Card,
     ExistingAccount,
     Message,
     NewAccount,
     WatchlistItem,
 )
-from nextwatch.channels.api.titles import title_routes
-from nextwatch.domain.value_objects.ids import UserId
+from nextwatch.channels.api.titles import Mine, title_routes
+from nextwatch.domain.value_objects.ids import TitleId, UserId
 from nextwatch.services.use_cases.library import Library
 from nextwatch.services.use_cases.memory import Memory
 
@@ -50,10 +51,6 @@ class Services:
 
 
 CurrentUser = Annotated[UserId, Depends(current_user)]
-
-
-def _answer(reply: Reply) -> Answer:
-    return Answer(reply=reply.text, options=list(reply.options))
 
 
 # What a new conversation opens with.
@@ -86,12 +83,21 @@ def create_app(services: Services) -> FastAPI:
         fields = sorted({str(problem["loc"][-1]) for problem in error.errors()})
         return _problem("The request is not valid.", 422, fields=fields)
 
+    def answer(user_id: UserId, reply: Reply) -> Answer:
+        own = Mine.of(services.memory, user_id)
+        cards = [
+            Card(**own.summary(title).model_dump(), reason=reason)
+            for title_id, reason in reply.cards
+            if (title := services.library.get(TitleId(title_id)))
+        ]
+        return Answer(reply=reply.text, options=list(reply.options), cards=cards)
+
     def account(user_id: UserId) -> Account:
         name = services.memory.name(user_id)
         if name is None:
             raise HTTPException(404, "There is no account with that ID.")
         last = services.chat.pending(user_id, THREAD_ID)
-        return Account(id=user_id, name=name, last=_answer(last or GREETING))
+        return Account(id=user_id, name=name, last=answer(user_id, last or GREETING))
 
     def member(user_id: CurrentUser) -> UserId:
         account(user_id)  # an ID that was never registered is no account
@@ -131,7 +137,7 @@ def create_app(services: Services) -> FastAPI:
     def send(message: Message, user_id: CurrentUser) -> Answer:
         account(user_id)
         with turns[user_id]:
-            return _answer(services.chat.send(user_id, THREAD_ID, message.text))
+            return answer(user_id, services.chat.send(user_id, THREAD_ID, message.text))
 
     @app.get("/watchlist")
     def watchlist(user_id: CurrentUser) -> list[WatchlistItem]:

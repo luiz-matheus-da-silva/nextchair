@@ -94,3 +94,29 @@ def test_the_catalogue_needs_an_account_and_checks_input(browser: TestClient) ->
 
     assert browser.put("/titles/Q5/review", json={"stars": 6}).status_code == 422
     assert browser.put("/titles/Q999/review", json={"stars": 3}).status_code == 404
+
+
+def test_home_leads_with_a_pick_and_offers_rows(browser: TestClient) -> None:
+    """FR-72, FR-74."""
+    browser.post("/account", json={"name": "Rita"})
+    cold = browser.get("/home").json()
+    browser.put("/titles/Q5/review", json={"stars": 5})
+    warm = browser.get("/home").json()
+
+    assert not cold["personal"] and cold["pick"]["name"] == "Orbit"
+    assert [r["title"] for r in cold["rows"]] == ["Popular movies", "Popular series"]
+    assert warm["pick"]["reason"] == "Because you gave Orbit 5 stars"
+    assert browser.get("/titles/Q5/similar").json()[0]["name"] == "Orbit Returns"
+
+
+def test_a_list_in_the_chat_comes_with_cards(browser: TestClient) -> None:
+    """FR-73: and the cards of one turn do not stay for the next."""
+    browser.post("/account", json={"name": "Rita"})
+    browser.put("/titles/Q5/watchlist")
+
+    listed = browser.post("/chat/messages", json={"text": "My watchlist"}).json()
+    after = browser.post("/chat/messages", json={"text": "What you know about me"}).json()
+
+    assert [c["name"] for c in listed["cards"]] == ["Orbit"]
+    assert listed["cards"][0]["poster"] is None
+    assert after["cards"] == []

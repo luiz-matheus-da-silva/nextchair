@@ -18,6 +18,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("migrate", help="create or update the database tables")
     seed = commands.add_parser("seed", help="load movies and series")
     seed.add_argument("file", type=Path)
+    commands.add_parser("posters", help="fetch missing posters from TMDB")
     api = commands.add_parser("api", help="serve the web chat's API on this computer")
     api.add_argument("--port", type=int, default=8000)
     chat = commands.add_parser("chat", help="talk to the assistant")
@@ -35,7 +36,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     if arguments.command == "api":
         bootstrap.serve_api(settings, arguments.port)
         return
-    if arguments.command == "migrate":
+    if arguments.command == "posters":
+        print(f"{bootstrap.posters(settings)} posters found.")
+    elif arguments.command == "migrate":
         bootstrap.upgrade_database(settings)
     else:
         print(f"{bootstrap.seed(settings, read_catalogue(arguments.file))} titles loaded.")

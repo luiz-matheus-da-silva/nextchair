@@ -15,6 +15,7 @@
   --radius-control: 6px;
   --radius-card: 10px;
   --column: 723px;
+  --wide: 1200px;
 }
 
 *,
@@ -59,8 +60,25 @@ select {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 20px 12px;
+}
+
+/* Placeholders have the shape of what replaces them, so that nothing jumps. */
+.skeleton {
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+
+.skeleton.poster {
+  aspect-ratio: 2 / 3;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
 }
 
 input,

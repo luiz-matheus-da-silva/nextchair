@@ -24,7 +24,8 @@ class ReadShortcut:
     def __call__(self, state: ConversationState) -> dict[str, Any]:
         text = normalized(state["messages"][-1].text)
         option = self._matching(text, state)
-        return {"request": self._request(option) if option else None}
+        # Every turn starts here, so the cards of the last one are cleared.
+        return {"request": self._request(option) if option else None, "cards": ()}
 
     def _matching(self, text: str, state: ConversationState) -> Option | None:
         if state.get("asking") == "erase":

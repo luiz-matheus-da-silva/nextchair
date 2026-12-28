@@ -5,14 +5,15 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [needsAccount],
+    loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
+  },
+  {
+    path: 'chat',
+    canActivate: [needsAccount],
     loadComponent: () => import('./features/chat/chat-page').then((m) => m.ChatPage),
   },
   {
-    path: 'account',
-    loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
-  },
-  {
-    path: 'titles',
+    path: 'browse',
     canActivate: [needsAccount],
     loadComponent: () => import('./features/titles/catalogue-page').then((m) => m.CataloguePage),
   },
@@ -22,9 +23,8 @@ export const routes: Routes = [
     loadComponent: () => import('./features/titles/title-page').then((m) => m.TitlePage),
   },
   {
-    path: 'for-you',
-    canActivate: [needsAccount],
-    loadComponent: () => import('./features/for-you/for-you-page').then((m) => m.ForYouPage),
+    path: 'account',
+    loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
   },
   { path: '**', redirectTo: '' },
 ];

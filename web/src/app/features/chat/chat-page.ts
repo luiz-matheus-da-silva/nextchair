@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { MessageBubble } from '../../shared/ui/message-bubble';
+import { TitleCard } from '../../shared/ui/title-card';
 import { AccountStore } from '../account/account.store';
 import { ChatStore } from './chat.store';
 import { iconFor } from './option-icon';
@@ -15,13 +16,20 @@ import { iconFor } from './option-icon';
 /** The chat screen (FR-51). */
 @Component({
   selector: 'app-chat-page',
-  imports: [MessageBubble, LucideDynamicIcon, LucideSend],
+  imports: [TitleCard, MessageBubble, LucideDynamicIcon, LucideSend],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="visually-hidden">Find something to watch</h1>
     <div class="log" role="log" aria-label="Conversation">
       @for (message of chat.messages(); track $index) {
         <app-message-bubble [text]="message.text" [mine]="message.from === 'customer'" />
+        @if (message.cards?.length) {
+          <div class="cards">
+            @for (card of message.cards; track card.id) {
+              <app-title-card [title]="card" [reason]="card.reason" />
+            }
+          </div>
+        }
       }
       @if (chat.busy()) {
         <p class="typing">
@@ -62,6 +70,9 @@ import { iconFor } from './option-icon';
   styles: `
     /* The conversation starts next to the box where one types, and grows upwards. */
     :host {
+      width: 100%;
+      max-width: var(--column);
+      margin: 0 auto;
       display: flex;
       flex: 1;
       flex-direction: column;
@@ -81,6 +92,13 @@ import { iconFor } from './option-icon';
       bottom: 0;
       padding: 12px 0 16px;
       background: var(--paper);
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      width: 100%;
+      margin-bottom: 16px;
     }
     .options {
       display: flex;

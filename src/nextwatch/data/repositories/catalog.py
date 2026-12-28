@@ -1,7 +1,7 @@
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
-from sqlalchemy import Connection, delete, select
+from sqlalchemy import Connection, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from nextwatch.data.tables import person, title, title_genre, title_person
@@ -37,6 +37,8 @@ class SqlCatalogRepository:
                 popularity=row.popularity,
                 genres=frozenset(genres[row.id]),
                 credits=tuple(credits[row.id]),
+                tmdb_id=row.tmdb_id,
+                poster=row.poster,
             )
             for row in self._connection.execute(select(title))
         )
@@ -50,7 +52,7 @@ class SqlCatalogRepository:
                 index_elements=[title.c.id],
                 set_={
                     c: statement.excluded[c]
-                    for c in ("kind", "name", "year", "description", "popularity")
+                    for c in ("kind", "name", "year", "description", "popularity", "tmdb_id")
                 },
             ),
             [
@@ -61,6 +63,7 @@ class SqlCatalogRepository:
                     "year": t.year,
                     "description": t.description,
                     "popularity": t.popularity,
+                    "tmdb_id": t.tmdb_id,
                 }
                 for t in titles
             ],
@@ -88,4 +91,10 @@ class SqlCatalogRepository:
                     {"title_id": t, "person_id": p, "role": r, "position": n}
                     for (t, p, r), n in credits.items()
                 ],
+            )
+
+    def save_posters(self, posters: Mapping[TitleId, str]) -> None:
+        for title_id, path in posters.items():
+            self._connection.execute(
+                update(title).where(title.c.id == title_id).values(poster=path)
             )

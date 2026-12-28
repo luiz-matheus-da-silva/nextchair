@@ -1,8 +1,14 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Answer, Api } from '../../core/api';
 import { Message } from './message';
 
 const UNREACHABLE = 'I could not be reached. Please try again in a moment.';
+
+/** Cards replace the numbered list, so only what comes before it stays as text. */
+function said({ reply, cards }: Answer): Message {
+  const text = cards?.length ? reply.split(/\n1\. /)[0] : reply;
+  return { from: 'assistant', text, cards };
+}
 
 /** The conversation on screen. Only this calls the API for chat. */
 @Injectable({ providedIn: 'root' })
@@ -13,7 +19,12 @@ export class ChatStore {
   private readonly waiting = signal(false);
   readonly messages = this.list.asReadonly();
   /** Shortcuts the server offers for the current reply. */
-  readonly options = this.offered.asReadonly();
+  readonly options = computed(() => {
+    // A title that is already a card does not also need a button.
+    const cards = this.list().at(-1)?.cards ?? [];
+    const shown = new Set(cards.map((card) => `${card.name} (${card.year})`));
+    return this.offered().filter((option) => !shown.has(option));
+  });
   readonly busy = this.waiting.asReadonly();
 
   private owner: string | null = null;
@@ -24,7 +35,7 @@ export class ChatStore {
       return;
     }
     this.owner = account;
-    this.list.set(last ? [{ from: 'assistant', text: last.reply }] : []);
+    this.list.set(last ? [said(last)] : []);
     this.offered.set(last?.options ?? []);
   }
 
@@ -38,14 +49,14 @@ export class ChatStore {
     this.offered.set([]);
     this.waiting.set(true);
     this.api.send(text.trim()).subscribe({
-      next: ({ reply, options }) => this.finish(reply, options),
+      next: (answer) => this.finish(said(answer), answer.options),
       // The shortcuts stay, so that the answer can be tried again.
-      error: () => this.finish(UNREACHABLE, previous),
+      error: () => this.finish({ from: 'assistant', text: UNREACHABLE }, previous),
     });
   }
 
-  private finish(reply: string, options: readonly string[]): void {
-    this.add({ from: 'assistant', text: reply });
+  private finish(reply: Message, options: readonly string[]): void {
+    this.add(reply);
     this.offered.set(options);
     this.waiting.set(false);
   }

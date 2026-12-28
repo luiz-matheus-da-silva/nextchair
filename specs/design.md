@@ -167,3 +167,33 @@ The symbol is a speech bubble with a play triangle cut out: ask, and press play.
 `web/public/logo.svg`; the tab icon is the same symbol on `--paper`. Its colours are `--accent` and
 `--paper`. The wordmark is "NextWatch", one word, in Source Sans 3 Bold and `--ink`, to the right
 of the symbol.
+
+## 11. Redesign (proposed)
+
+Patterns taken from familiar products, not their look: Netflix (rows of posters led by one pick),
+Letterboxd (stars and reviews around the poster), JustWatch (filters as a bar above a grid) and
+IMDb (poster beside the facts on a title page).
+
+| Screen | Layout |
+|---|---|
+| Home | "Ask NextWatch" box, one large pick with its reason, rows: for you, each strong reason, watchlist, popular movies, popular series |
+| Browse | Search and filter chips that stay at the top, poster grid |
+| Title | Poster left, facts and actions right, then your review, then similar titles |
+| Chat | Conversation with poster cards inside the replies |
+
+- Width: up to 1200px for browsing, 723px for reading and chat.
+- Navigation: a top bar on wide screens; on phones, tabs at the bottom (Home, Browse, Chat).
+- Poster card: 2 to 3 ratio, name and year below, your stars and a save button on the image.
+- Loading shows placeholders of the final shape, so nothing jumps.
+- Dark tokens, Source Sans 3 and the logo stay.
+
+Posters: the download adds the TMDB ID (Wikidata P4947 for films, P4983 for series); a command
+asks TMDB for each poster path once and stores it. The key stays in `.env`.
+
+## 12. Languages (proposed)
+
+- The domain stays in English: genres and intents are codes. Only what is shown is translated, in
+  one catalogue of texts per language on each side. A test fails when a key is missing in one.
+- The scorer returns why (which review or taste), not a sentence; channels word it.
+- No new model call: reading the message also names its language.
+- The code, specs and documentation stay in English (constitution).

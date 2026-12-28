@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     model_timeout_seconds: int = Field(default=20, gt=0)
     openrouter_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
+    # Only for posters. Without it the app shows names instead.
+    tmdb_api_key: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"
 
     @property

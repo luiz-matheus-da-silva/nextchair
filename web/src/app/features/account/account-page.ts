@@ -38,6 +38,9 @@ import { AccountStore } from './account.store';
   styles: `
     :host {
       display: block;
+      width: 100%;
+      max-width: var(--column);
+      margin-inline: auto;
       margin-top: 24px;
       padding: 24px;
       border: 1px solid var(--line);

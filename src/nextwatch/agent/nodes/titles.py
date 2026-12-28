@@ -96,7 +96,10 @@ class Titles:
         lines = [f"{n}. {line(t)}" for n, t in enumerate(titles, start=1)]
         options = tuple(Option(label(t), Command.DETAILS, t.id) for t in titles[:10])
         return _say(
-            "\n".join(["Your watchlist:", *lines]), options, listed=tuple(t.id for t in titles)
+            "\n".join(["Your watchlist:", *lines]),
+            options,
+            listed=tuple(t.id for t in titles),
+            cards=tuple((t.id, "") for t in titles[:10]),
         )
 
     def _which(self, request: Request, ids: tuple[TitleId, ...]) -> dict[str, Any]:

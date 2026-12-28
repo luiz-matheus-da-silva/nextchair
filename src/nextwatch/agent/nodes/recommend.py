@@ -80,6 +80,7 @@ class Recommend:
             "asking": "",
             "wishes": wishes,
             "listed": listed,
+            "cards": tuple((t.id, reason) for t, reason in picks),
             "shown": (*shown, *listed),
             "focus": None,
             "options": (

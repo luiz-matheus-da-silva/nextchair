@@ -32,6 +32,7 @@ class Reply:
     text: str
     # What can be answered with, besides free text.
     options: tuple[str, ...] = ()
+    cards: tuple[tuple[str, str], ...] = ()
 
 
 class Conversation:
@@ -73,7 +74,11 @@ class Conversation:
             result = self._graph.invoke(turn, config, context=Session(user_id=user_id))
         except ModelUnavailable as error:
             return Reply(error.user_message, _labels(STARTERS)), "model_unavailable"  # AC-06
-        reply = Reply(_since_last_message(result["messages"]), _labels(result.get("options", ())))
+        reply = Reply(
+            _since_last_message(result["messages"]),
+            _labels(result.get("options", ())),
+            _cards(result),
+        )
         if result.get("erased"):
             self._delete_history(user_id, thread_id)
             return reply, "erased"
@@ -113,7 +118,7 @@ class Conversation:
             values.get("last_turn_at"), self._clock.now()
         )
         options = STARTERS if expired else values.get("options", ())
-        return Reply(str(said.content), _labels(options))
+        return Reply(str(said.content), _labels(options), _cards(values))
 
     def _config(self, user_id: UserId, thread_id: str) -> RunnableConfig:
         # The user is part of the key, so no one can resume another person's thread.
@@ -125,6 +130,10 @@ class Conversation:
 
 def _labels(options: Any) -> tuple[str, ...]:
     return tuple(option.label for option in options)
+
+
+def _cards(state: Any) -> tuple[tuple[str, str], ...]:
+    return tuple((title_id, reason) for title_id, reason in state.get("cards", ()))
 
 
 def _since_last_message(messages: list[Any]) -> str:

@@ -34,6 +34,9 @@ class Title:
     popularity: int
     genres: frozenset[str]
     credits: tuple[Credit, ...] = ()
+    tmdb_id: int | None = None
+    # TMDB's path to the image, filled in after seeding.
+    poster: str | None = None
 
     @property
     def person_ids(self) -> frozenset[PersonId]:

@@ -30,6 +30,7 @@ from nextwatch.channels.api.app import Services, create_app
 from nextwatch.config import Settings
 from nextwatch.data import migrate
 from nextwatch.data.checkpoints import create_checkpoint_tables, open_checkpointer
+from nextwatch.data.tmdb import TmdbPosters
 from nextwatch.data.unit_of_work import SqlUnitOfWork
 from nextwatch.domain.entities.title import Title
 from nextwatch.domain.value_objects.ids import UserId
@@ -37,6 +38,7 @@ from nextwatch.observability import configure_logging
 from nextwatch.services.ports.clock import Clock, SystemClock
 from nextwatch.services.use_cases.library import Library
 from nextwatch.services.use_cases.memory import Memory
+from nextwatch.services.use_cases.posters import fetch_posters
 
 
 def upgrade_database(settings: Settings) -> None:
@@ -51,6 +53,13 @@ def seed(settings: Settings, titles: Sequence[Title]) -> int:
         uow.catalog.save(titles)
         uow.commit()
     return len(titles)
+
+
+def posters(settings: Settings) -> int:
+    if not settings.tmdb_api_key:
+        raise SystemExit("Set TMDB_API_KEY in .env first. See .env.example.")
+    engine = create_engine(settings.database_url.get_secret_value())
+    return fetch_posters(TmdbPosters(settings.tmdb_api_key), lambda: SqlUnitOfWork(engine))
 
 
 def model_client(settings: Settings) -> ModelClient:

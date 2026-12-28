@@ -30,6 +30,8 @@ class ConversationState(TypedDict):
     last_turn_at: NotRequired[datetime]
     # What the messages removed from a long conversation said (FR-46).
     summary: NotRequired[str]
+    # What this turn lists, as (title ID, reason), for channels that can draw cards (FR-73).
+    cards: NotRequired[tuple[tuple[TitleId, str], ...]]
     # Set when the user erased their memory, so that the stored history goes too.
     erased: NotRequired[bool]
 

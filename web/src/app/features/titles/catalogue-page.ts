@@ -11,7 +11,7 @@ import { TitleCard } from '../../shared/ui/title-card';
   imports: [TitleCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>All titles</h1>
+    <h1>Browse</h1>
     <div class="filters">
       <label>
         Name
@@ -54,6 +54,11 @@ import { TitleCard } from '../../shared/ui/title-card';
 
     <p class="hint" role="status">{{ status() }}</p>
     <div class="grid">
+      @if (loading() && !items().length) {
+        @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+          <div class="skeleton poster"></div>
+        }
+      }
       @for (title of items(); track title.id) {
         <app-title-card [title]="title" />
       }
@@ -71,7 +76,13 @@ import { TitleCard } from '../../shared/ui/title-card';
       display: block;
       padding-bottom: 24px;
     }
+    /* The filters stay in reach while the grid scrolls under them. */
     .filters {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 8px 0;
+      background: var(--paper);
       display: grid;
       grid-template-columns: 2fr 1fr 1fr 1fr;
       gap: 8px;
@@ -101,7 +112,7 @@ export class CataloguePage {
 
   // The filters live in the address, so that going back from a title keeps them.
   protected readonly filters = signal<TitleFilters>(this.route.snapshot.queryParams);
-  protected readonly facets = signal<Facets>({ genres: [], decades: [] });
+  protected readonly facets = signal<Facets>({ genres: [], decades: [], posters: false });
   protected readonly items = signal<readonly TitleSummary[]>([]);
   protected readonly cursor = signal<string | null>(null);
   protected readonly loading = signal(true);

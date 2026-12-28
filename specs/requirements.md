@@ -58,6 +58,29 @@ Priority: M (must), S (should), C (could).
 | FR-62 | M | Each of those says why, naming a review or taste it rests on. |
 | FR-63 | M | With nothing known about the user it shows well-known titles and says they are not personal. With fewer than 3 reviews it asks for more. |
 
+## Posters and redesign
+
+| ID | P | Requirement |
+|---|---|---|
+| FR-70 | M | Titles show a poster from TMDB, matched by the TMDB ID that Wikidata records, never by guessing from the name. Without one, the card shows the name in its place. |
+| FR-71 | M | TMDB is credited with its logo and notice. Its data is not sent to a model. |
+| FR-72 | M | Home opens on the user's picks: a box to ask in words, the best pick with its reason, and rows of titles. |
+| FR-73 | M | Recommendations in the chat appear as poster cards that can be saved in place and opened to review. |
+| FR-74 | S | A title page shows similar titles. |
+| FR-75 | M | Every screen works from 360 to 1440 pixels wide, by keyboard, with contrast of at least 4.5 to 1. |
+
+## Languages
+
+Proposed, not built. Languages: English, Spanish and Portuguese (Brazil).
+
+| ID | P | Requirement |
+|---|---|---|
+| FR-80 | M | Each account has a language, taken from the browser at first and changeable on any screen. |
+| FR-81 | M | Everything the application writes is in that language: replies, options, genres and reasons. Options are understood when typed. |
+| FR-82 | M | A message in any of the three is understood. A sentence in another of them is answered in that one. Reasons and review notes are written in the reply's language. |
+| FR-83 | M | All web screens are translated. |
+| FR-84 | S | Title names and descriptions appear in the language where Wikidata has them, and are found by either name. |
+
 ## Memory
 
 | ID | P | Requirement |

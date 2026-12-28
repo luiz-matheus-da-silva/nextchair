@@ -22,18 +22,6 @@ class Message(_Input):
     text: str = Field(min_length=1, max_length=500)
 
 
-class Answer(BaseModel):
-    reply: str
-    options: list[str]
-
-
-class Account(BaseModel):
-    id: UUID
-    name: str
-    # The last thing said, or the welcome, to show on arrival.
-    last: Answer
-
-
 class WatchlistItem(BaseModel):
     id: str
     name: str
@@ -62,6 +50,7 @@ class TitleSummary(BaseModel):
     stars: int | None
     verdict: str | None
     in_watchlist: bool
+    poster: str | None
 
 
 class TitleDetail(TitleSummary):
@@ -80,6 +69,8 @@ class TitlePage(BaseModel):
 class Facets(BaseModel):
     genres: list[str]
     decades: list[int]
+    # True when posters are shown, so that their source is credited (FR-71).
+    posters: bool
 
 
 class Suggested(TitleSummary):
@@ -91,3 +82,33 @@ class Recommendations(BaseModel):
     personal: bool
     reviews: int
     items: list[Suggested]
+
+
+class Card(TitleSummary):
+    reason: str
+
+
+class Answer(BaseModel):
+    reply: str
+    options: list[str]
+    cards: list[Card]
+
+
+class Account(BaseModel):
+    id: UUID
+    name: str
+    # The last thing said, or the welcome, to show on arrival.
+    last: Answer
+
+
+class Row(BaseModel):
+    title: str
+    items: list[TitleSummary]
+
+
+class Home(BaseModel):
+    personal: bool
+    reviews: int
+    # The one title the page leads with.
+    pick: Suggested | None
+    rows: list[Row]
