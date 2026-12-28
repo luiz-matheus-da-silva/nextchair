@@ -10,6 +10,7 @@ from nextwatch.data.tables import (
     person,
     review_translation,
     title,
+    title_embedding,
     title_genre,
     title_person,
     title_source,
@@ -23,6 +24,7 @@ from nextwatch.domain.rules.services import service_key
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
 from nextwatch.domain.value_objects.language import Language
 from nextwatch.services.ports.artwork import Art
+from nextwatch.services.ports.embedder import Vector
 
 MAX_PUBLIC_TEXT = 2000
 SOURCE_SITE = "https://www.themoviedb.org/"
@@ -217,6 +219,35 @@ class SqlCatalogRepository:
             text_hash=text_hash, language=language.value, translated=translated
         )
         self._connection.execute(row.on_conflict_do_nothing())
+
+    def embedded(self, model: str) -> Mapping[TitleId, str]:
+        query = select(title_embedding.c.title_id, title_embedding.c.text_hash).where(
+            title_embedding.c.model == model
+        )
+        return {TitleId(row[0]): row[1] for row in self._connection.execute(query)}
+
+    def save_embeddings(self, model: str, embeddings: Mapping[TitleId, tuple[str, Vector]]) -> None:
+        if not embeddings:
+            return
+        row = insert(title_embedding)
+        self._connection.execute(
+            row.on_conflict_do_update(
+                index_elements=[title_embedding.c.title_id, title_embedding.c.model],
+                set_={"text_hash": row.excluded.text_hash, "embedding": row.excluded.embedding},
+            ),
+            [
+                {"title_id": i, "model": model, "text_hash": digest, "embedding": list(vector)}
+                for i, (digest, vector) in embeddings.items()
+            ],
+        )
+
+    def closeness(self, model: str, vector: Vector) -> Mapping[TitleId, float]:
+        # Cosine similarity: 1 minus the distance pgvector computes.
+        distance = title_embedding.c.embedding.cosine_distance(list(vector))
+        query = select(title_embedding.c.title_id, 1 - distance).where(
+            title_embedding.c.model == model
+        )
+        return {TitleId(row[0]): float(row[1]) for row in self._connection.execute(query)}
 
     def older_than(self, age: timedelta) -> Collection[TitleId]:
         # Compared on the database's clock, which is the one that stamped the rows.

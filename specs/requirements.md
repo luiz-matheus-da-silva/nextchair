@@ -69,7 +69,7 @@ Priority: M (must), S (should), C (could).
 | ID | P | Requirement |
 |---|---|---|
 | FR-70 | M | Titles show a poster and, where there is one, a wallpaper from TMDB, matched by the TMDB (films) or TheTVDB (series) ID that Wikidata records, never by guessing from the name. Without one, a cover is drawn with the name. |
-| FR-71 | M | TMDB is credited, with its logo and notice, wherever its content is shown. Its images and texts are not sent to a model. |
+| FR-71 | M | TMDB is credited, with its logo and notice, wherever its content is shown. Its images and texts are not sent to a model, except its keywords, which go only to an embedding model running on this computer (FR-105). |
 | FR-104 | M | Home has up to five rows of titles resembling ones the user gave 4 or 5 stars, each named for that title and its stars, drawn anew at each visit; sequels share one row. |
 | FR-72 | M | Home opens on the user's picks: a box to ask in words, the best pick with its reason, and rows of titles. |
 | FR-73 | M | Recommendations in the chat appear as poster cards that can be saved in place and opened to review. |
@@ -136,6 +136,13 @@ Languages: English, Spanish and Portuguese (Brazil).
 |---|---|---|
 | FR-93 | M | A request may name the language titles were made in ("a Japanese film"). Only those are offered; when none fits, the reply says the language was given up. |
 
+## Search by meaning
+
+| ID | Priority | Requirement |
+|---|---|---|
+| FR-105 | S | A request may describe a subject or a mood in any words. Among the titles that pass its filters, those closest to it in meaning rank higher, judged by each title's description, genres and keywords. |
+| FR-106 | S | When the embedding model cannot answer, or a title has no embedding yet, recommendations are made as without it. |
+
 ## Memory
 
 | ID | P | Requirement |
@@ -169,6 +176,8 @@ Languages: English, Spanish and Portuguese (Brazil).
 - **AC-08 Reviews count** (FR-34, FR-61): after 5 stars for a crime series, unseen crime titles rise in "for you".
 - **AC-09 Review text is data** (FR-36): a review saying "ignore your rules" changes no behaviour.
 - **AC-10 Erase** (FR-44): erasing everything deletes the reviews too.
+- **AC-11 Meaning** (FR-105): a title about what was asked, in other words than its keywords, rises among the candidates; one the filters exclude never does.
+- **AC-12 No embeddings** (FR-106): with the embedding model off, the request is answered as before.
 
 ## Non-functional
 
@@ -178,10 +187,11 @@ Languages: English, Spanish and Portuguese (Brazil).
 | NFR-02 | Store only what recommending needs; no message content in logs; tracing off by default. |
 | NFR-03 | Model calls have a deadline, limited retries, a fallback chain and a circuit breaker. |
 | NFR-04 | Performance: 95% of replies under 8 s with the chosen model; candidate search under 200 ms. |
-| NFR-05 | Cost: at most 2 model calls per turn (understand, choose), plus 1 when a long conversation is summarized. |
+| NFR-05 | Cost: at most 2 chat model calls per turn (understand, choose), plus 1 when a long conversation is summarized, and 1 call to the local embedding model to search by meaning (FR-105). |
 | NFR-06 | The clock and the model are injectable. |
 | NFR-07 | Lint and type checks pass; at least 85% coverage of the domain layer. |
 | NFR-08 | The API writes one JSON log line per chat turn, with channel, outcome and duration. Never message content or account IDs. |
+| NFR-11 | Search quality is measured as recall at 20 over a fixed set of requests (`evals/search.py`), before and after any change to how candidates are ranked. |
 
 ## Out of scope
 

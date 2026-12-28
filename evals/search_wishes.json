@@ -1,0 +1,309 @@
+{
+  "a film about loneliness in space": {
+    "intent": "recommend",
+    "wishes": {
+      "kind": "movie",
+      "topics": [
+        "loneliness",
+        "space"
+      ]
+    }
+  },
+  "um filme sobre viagem no tempo": {
+    "intent": "recommend",
+    "wishes": {
+      "kind": "movie",
+      "topics": [
+        "time travel"
+      ]
+    }
+  },
+  "something about artificial intelligence turning against people": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "ai turning against people",
+        "artificial intelligence"
+      ]
+    }
+  },
+  "quero algo sobre sonhos e o que é real": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "dreams",
+        "reality"
+      ]
+    }
+  },
+  "a story about losing your memory": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "memory loss"
+      ]
+    }
+  },
+  "um filme sobre um assalto muito bem planejado": {
+    "intent": "recommend",
+    "wishes": {
+      "kind": "movie",
+      "topics": [
+        "heist"
+      ]
+    }
+  },
+  "surviving alone against nature": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "solitude",
+        "survival against nature"
+      ]
+    }
+  },
+  "algo sobre a máfia e lealdade em família": {
+    "intent": "recommend",
+    "wishes": {
+      "genres": [
+        "crime",
+        "drama"
+      ],
+      "topics": [
+        "family loyalty",
+        "mafia"
+      ]
+    }
+  },
+  "a teacher who changes the lives of students": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "changing lives",
+        "teacher"
+      ]
+    }
+  },
+  "uma história sobre luto e seguir em frente": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "grief",
+        "moving forward"
+      ]
+    }
+  },
+  "people trapped in a game where they can die": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "people trapped in a game where they can"
+      ]
+    }
+  },
+  "um mundo depois do apocalipse": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "post-apocalyptic"
+      ]
+    }
+  },
+  "something slow and melancholic about love that did not last": {
+    "intent": "recommend",
+    "wishes": {
+      "genres": [
+        "drama",
+        "romance"
+      ],
+      "mood": "slow, melancholic"
+    }
+  },
+  "algo leve e reconfortante sobre amizade": {
+    "intent": "recommend",
+    "wishes": {
+      "genres": [
+        "comedy",
+        "drama"
+      ],
+      "topics": [
+        "friendship"
+      ],
+      "mood": "leve e reconfortante"
+    }
+  },
+  "a tense film set almost entirely in one place": {
+    "intent": "recommend",
+    "wishes": {
+      "kind": "movie",
+      "genres": [
+        "thriller"
+      ],
+      "topics": [
+        "single location"
+      ],
+      "mood": "tense"
+    }
+  },
+  "rags to riches and the price of ambition": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "price of ambition",
+        "rags to riches"
+      ]
+    }
+  },
+  "um professor que vira criminoso": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "teacher turned criminal"
+      ]
+    }
+  },
+  "children facing something supernatural in a small town": {
+    "intent": "recommend",
+    "wishes": {
+      "genres": [
+        "fantasy",
+        "horror",
+        "mystery"
+      ],
+      "topics": [
+        "children",
+        "small town",
+        "supernatural"
+      ]
+    }
+  },
+  "a fight against racism": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "racism"
+      ]
+    }
+  },
+  "vida dentro de uma prisão": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "prison life"
+      ]
+    }
+  },
+  "um filme sobre vingança": {
+    "intent": "recommend",
+    "wishes": {
+      "kind": "movie",
+      "topics": [
+        "revenge"
+      ],
+      "words": "um filme sobre vingança"
+    }
+  },
+  "a story about a serial killer being hunted": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "hunting a serial killer",
+        "serial killer"
+      ],
+      "words": "a story about a serial killer being hunted"
+    }
+  },
+  "algo sobre corrida espacial e astronautas": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "astronauts",
+        "space race"
+      ],
+      "words": "algo sobre corrida espacial e astronautas"
+    }
+  },
+  "a fake identity that starts to fall apart": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "fake identity"
+      ],
+      "words": "a fake identity that starts to fall apart"
+    }
+  },
+  "uma série sobre advogados e tribunais": {
+    "intent": "recommend",
+    "wishes": {
+      "kind": "series",
+      "genres": [
+        "drama"
+      ],
+      "topics": [
+        "courtrooms",
+        "lawyers"
+      ],
+      "words": "uma série sobre advogados e tribunais"
+    }
+  },
+  "an underdog who wins against all odds": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "underdog"
+      ],
+      "mood": "inspirational",
+      "words": "an underdog who wins against all odds"
+    }
+  },
+  "um filme sobre vampiros apaixonados": {
+    "intent": "recommend",
+    "wishes": {
+      "kind": "movie",
+      "genres": [
+        "horror",
+        "romance"
+      ],
+      "topics": [
+        "vampires"
+      ],
+      "mood": "passionate",
+      "words": "um filme sobre vampiros apaixonados"
+    }
+  },
+  "something about hackers and a virtual world": {
+    "intent": "recommend",
+    "wishes": {
+      "topics": [
+        "hackers",
+        "virtual world"
+      ],
+      "words": "something about hackers and a virtual world"
+    }
+  },
+  "guerra vista pelos olhos dos soldados": {
+    "intent": "recommend",
+    "wishes": {
+      "genres": [
+        "war"
+      ],
+      "topics": [
+        "soldiers"
+      ],
+      "words": "guerra vista pelos olhos dos soldados"
+    }
+  },
+  "a haunted house and a family in danger": {
+    "intent": "recommend",
+    "wishes": {
+      "genres": [
+        "horror"
+      ],
+      "topics": [
+        "family in danger",
+        "haunted house"
+      ],
+      "words": "a haunted house and a family in danger"
+    }
+  }
+}

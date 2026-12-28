@@ -1,6 +1,7 @@
 services:
   db:
-    image: postgres:17
+    # PostgreSQL with the pgvector extension (FR-105), on the Debian release the data was made on.
+    image: pgvector/pgvector:pg17-trixie
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-nextwatch}
       # No default: the password must come from the environment (NFR-01).

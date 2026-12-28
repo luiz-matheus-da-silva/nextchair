@@ -1,5 +1,6 @@
 """Table definitions used by the repositories. The migrations create them."""
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import Column, DateTime, Float, Integer, MetaData, Table, Text, Uuid, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
@@ -110,4 +111,12 @@ title_source = Table(
     Column("title_id", Text, primary_key=True),
     Column("data", JSONB, nullable=False),
     Column("fetched_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
+)
+title_embedding = Table(
+    "title_embedding",
+    metadata,
+    Column("title_id", Text, primary_key=True),
+    Column("model", Text, primary_key=True),
+    Column("text_hash", Text, nullable=False),
+    Column("embedding", Vector(), nullable=False),
 )

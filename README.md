@@ -11,6 +11,7 @@ This repository was NextChair, a booking assistant. That project is kept under t
 ## What it does
 
 - Recommends movies and series from free text: "a dark series, no horror", "like Alien but older"
+- Finds titles by subject or mood in any words, comparing meaning with local embeddings
 - Gives a short reason for each, and never recommends what you have seen or disliked
 - Keeps your lasting taste, ratings and watchlist, and shows or erases them when you ask
 - Offers shortcuts to tap, but a normal sentence always works
@@ -20,7 +21,8 @@ This repository was NextChair, a booking assistant. That project is kept under t
 ## How it works
 
 1. A model reads your message and names what you want.
-2. Code searches the catalogue and filters out what must not be shown.
+2. Code searches the catalogue and filters out what must not be shown. A subject or mood is also
+   compared by meaning (pgvector).
 3. A model chooses among those candidates and says why. A choice outside the list is discarded.
 
 The model never adds a title. The full rules are in the [constitution](specs/constitution.md).
@@ -28,7 +30,7 @@ The model never adds a title. The full rules are in the [constitution](specs/con
 ## Stack
 
 Python 3.12, LangGraph, models through OpenRouter, Gemini or Ollama with a fallback chain and circuit
-breaker, PostgreSQL 17, FastAPI, Angular.
+breaker, PostgreSQL 17 with pgvector, Ollama embeddings, FastAPI, Angular.
 
 ## Run it
 
@@ -59,6 +61,21 @@ There is no login: an account is a name and a random ID. Whoever has the ID can 
 the API listens on this computer only. It is an educational project, not ready for the internet. Your
 messages are sent to the model provider you choose.
 
+## Search by meaning
+
+Needs [Ollama](https://ollama.com) on this computer:
+
+```
+ollama pull embeddinggemma
+uv run nextwatch embed     # after seed and posters; a few minutes, then only what changed
+```
+
+Without it, everything works and subjects are matched by keyword text alone. In a test with 10
+requests kept aside, recall at 20 went from 45% to 77% ([measurements](specs/design.md)).
+
+If you already have a database from an earlier version, `docker compose up -d` replaces the image
+and keeps the data; then run `uv run nextwatch migrate`.
+
 ## See the graph
 
 ```
@@ -76,6 +93,7 @@ uv run ruff format --check .
 uv run mypy
 uv run pytest --cov       # needs Docker
 uv run python evals/run.py openrouter:anthropic/claude-haiku-5.5
+uv run python evals/search.py google:gemini-3.5-flash-lite --embedding embeddinggemma
 ```
 
 ## Data

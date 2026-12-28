@@ -14,6 +14,8 @@ MAX_CANDIDATES = 20
 POPULARITY_SCALE = 150
 # One wanted genre is worth 3.
 MAX_AFFINITY = 2.5
+# What the closest title in meaning gains over the furthest; chosen by measuring (NFR-11).
+MEANING = 4.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +31,8 @@ def rank(
     taste: Taste,
     excluded: Collection[TitleId] = (),
     affinity: Mapping[TitleId, float] | None = None,
+    closeness: Mapping[TitleId, float] | None = None,
+    meaning_weight: float = MEANING,
 ) -> Ranked:
     by_id: Mapping[TitleId, Title] = {t.id: t for t in catalogue}
     reference = by_id.get(wishes.like_title) if wishes.like_title else None
@@ -50,16 +54,31 @@ def rank(
         fitting = [t for t in _fitting(catalogue, attempt, taste) if t.id not in excluded]
         if fitting:
             liked = affinity or {}
+            meant = _spread(closeness or {}, fitting)
             fitting.sort(
                 key=lambda t: (
                     -score(t, attempt, taste)
                     - (likeness.score(reference, t) if likeness and reference else 0)
-                    - _bounded(liked.get(t.id, 0)),
+                    - _bounded(liked.get(t.id, 0))
+                    - meaning_weight * meant.get(t.id, 0.0),
                     t.name,
                 )
             )
             return Ranked(tuple(fitting[:MAX_CANDIDATES]), relaxed)
     return Ranked(())
+
+
+def _spread(closeness: Mapping[TitleId, float], fitting: Iterable[Title]) -> dict[TitleId, float]:
+    """Similarities stretched to 0 to 1 among the titles that fit.
+
+    Raw cosine values sit in a narrow band that differs between models, so they cannot be added to
+    points as they are. A title without a vector gains nothing (FR-106).
+    """
+    known = {t.id: closeness[t.id] for t in fitting if t.id in closeness}
+    if not known:
+        return {}
+    lowest, width = min(known.values()), max(known.values()) - min(known.values())
+    return {i: (value - lowest) / width if width else 0.0 for i, value in known.items()}
 
 
 def _bounded(affinity: float) -> float:

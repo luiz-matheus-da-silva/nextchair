@@ -7,6 +7,7 @@ from nextwatch.domain.entities.title import Title
 from nextwatch.domain.value_objects.ids import TitleId
 from nextwatch.domain.value_objects.language import Language
 from nextwatch.services.ports.artwork import Art
+from nextwatch.services.ports.embedder import Vector
 
 
 class CatalogRepository(Protocol):
@@ -29,3 +30,15 @@ class CatalogRepository(Protocol):
         ...
 
     def public_reviews(self, title_id: TitleId, limit: int) -> Sequence[PublicReview]: ...
+
+    def embedded(self, model: str) -> Mapping[TitleId, str]:
+        """For each title this model has embedded, the digest of the text it was given."""
+        ...
+
+    def save_embeddings(
+        self, model: str, embeddings: Mapping[TitleId, tuple[str, Vector]]
+    ) -> None: ...
+
+    def closeness(self, model: str, vector: Vector) -> Mapping[TitleId, float]:
+        """The cosine similarity of every embedded title to the vector."""
+        ...

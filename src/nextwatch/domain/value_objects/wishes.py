@@ -21,6 +21,8 @@ class Wishes:
     topics: frozenset[str] = frozenset()
     # The user's own words, for the model that chooses. Code does not interpret them.
     mood: str | None = None
+    # The sentence that asked for a subject or mood, compared by meaning (FR-105).
+    words: str | None = None
 
     def __post_init__(self) -> None:
         for name in ("genres", "not_genres", "people", "services", "topics"):
@@ -44,4 +46,5 @@ class Wishes:
             services=newer.services or self.services,
             topics=newer.topics or self.topics,
             mood=newer.mood or self.mood,
+            words=newer.words or self.words,
         )

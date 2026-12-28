@@ -94,3 +94,12 @@ One at a time. Write the test from the requirement, then the code.
 - [x] T111 Retries and reported failures on calls to other services (NFR-10)
 - [x] T112 A row for each liked title on home (FR-104)
 - [x] T113 Rows of titles with arrows and faded edges, and even public review cards (FR-72, FR-89, FR-95)
+
+## M12 Search by meaning
+
+- [x] T114 Specs for search by meaning (FR-105, FR-106, NFR-11)
+- [x] T115 Search evaluation and baseline of the current ranking (NFR-11)
+- [x] T116 pgvector image, migration and repository for embeddings (FR-105)
+- [x] T117 Embedder port, Ollama adapter and the `embed` command (FR-105)
+- [x] T118 Hybrid ranking and its fallback (FR-105, FR-106, AC-11, AC-12)
+- [x] T119 Compare models and weights, and record the results (NFR-11)

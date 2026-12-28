@@ -28,6 +28,7 @@ from nextwatch.data.unit_of_work import SqlUnitOfWork
 from nextwatch.domain.value_objects.ids import UserId
 from nextwatch.domain.value_objects.language import Language
 from nextwatch.observability import JsonLines
+from nextwatch.services.ports.embedder import EmbeddingFailed
 
 NOW = datetime(2027, 1, 7, 20, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))
 
@@ -372,3 +373,52 @@ def test_a_turn_is_logged_without_content_or_account(
     line = JsonLines().format(record)
     assert json.loads(line)["outcome"] == "unclear"
     assert "secret" not in line and str(chat.user) not in line
+
+
+def test_a_subject_is_answered_without_the_embedding_model(chat: Chat) -> None:
+    """AC-12: a model that is off changes nothing for the person asking."""
+
+    class Off:
+        model = "off"
+
+        def documents(self, texts: Sequence[str]) -> Sequence[Sequence[float]]:
+            raise EmbeddingFailed
+
+        def query(self, text: str) -> Sequence[float]:
+            raise EmbeddingFailed
+
+    chat.services = build_services(
+        chat.engine, chat.model, FixedClock(NOW), chat.saver, embeddings=Off()
+    )
+
+    reply = chat.send("something about space", says(topics=["space"]), picks(1))
+
+    assert reply.cards
+    assert not reply.unavailable
+
+
+def test_the_sentence_that_asked_is_compared_again_on_more(chat: Chat) -> None:
+    """FR-105: "something else" says nothing by itself."""
+
+    class Recording:
+        model = "recording"
+
+        def __init__(self) -> None:
+            self.asked: list[str] = []
+
+        def documents(self, texts: Sequence[str]) -> Sequence[Sequence[float]]:
+            return [[1.0] for _ in texts]
+
+        def query(self, text: str) -> Sequence[float]:
+            self.asked.append(text)
+            return [1.0]
+
+    embeddings = Recording()
+    chat.services = build_services(
+        chat.engine, chat.model, FixedClock(NOW), chat.saver, embeddings=embeddings
+    )
+
+    chat.send("something about space", says(topics=["space"]), picks(1))
+    chat.send("another one please", says(Intent.MORE), picks(1))
+
+    assert embeddings.asked == ["something about space", "something about space"]

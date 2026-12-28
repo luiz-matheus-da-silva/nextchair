@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     # Only for posters and wallpapers. Without it the app draws covers instead.
     tmdb_api_token: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"
+    # An Ollama embedding model for requests by subject or mood; empty turns that off (FR-105).
+    embedding_model: str = "embeddinggemma"
 
     @property
     def model_chain(self) -> tuple[str, ...]:

@@ -61,7 +61,9 @@ class Recommend:
             i: Opinion(v, reviews[i].stars if i in reviews else None) for i, v in ratings.items()
         }
         excluded = {*ratings, *shown}
-        ranked = rank(titles, wishes, taste, excluded, affinity(titles, opinions))
+        meaning = self._app.meaning
+        closeness = meaning.closeness(wishes.words or "") if meaning else None
+        ranked = rank(titles, wishes, taste, excluded, affinity(titles, opinions), closeness)
         if not ranked.titles:
             return {
                 "asking": "",

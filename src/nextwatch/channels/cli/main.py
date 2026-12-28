@@ -26,6 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     posters.add_argument(
         "--days", type=int, default=REFRESH_DAYS, help="renew answers older than this (0: all)"
     )
+    commands.add_parser("embed", help="prepare titles for search by meaning")
     api = commands.add_parser("api", help="serve the web chat's API on this computer")
     api.add_argument("--port", type=int, default=8000)
     chat = commands.add_parser("chat", help="talk to the assistant")
@@ -46,6 +47,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     if arguments.command == "posters":
         found = bootstrap.posters(settings, timedelta(days=arguments.days))
         print(f"{found} titles updated. Restart the API to show them.")
+    elif arguments.command == "embed":
+        print(f"{bootstrap.embed_catalogue(settings)} titles embedded.")
     elif arguments.command == "migrate":
         bootstrap.upgrade_database(settings)
     else:

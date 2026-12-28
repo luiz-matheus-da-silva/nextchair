@@ -14,6 +14,7 @@ from nextwatch.domain.entities.review import verdict_for
 from nextwatch.domain.entities.taste import TasteChange
 from nextwatch.domain.entities.title import Kind
 from nextwatch.domain.rules.clean import model_words, visible
+from nextwatch.domain.rules.meaning import words_to_compare
 from nextwatch.domain.rules.services import service_key
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
 from nextwatch.domain.value_objects.language import Language
@@ -65,6 +66,11 @@ class Understand:
             # "A movie, please" is a wish. Only a statement about taste sets a preference.
             stated = said.intent is Intent.TASTE_CHANGE
             change = self._change(said, genres, unwanted, people, kind if stated else None)
+        topics = frozenset(
+            model_words(t, 40).lower() for t in said.topics[:MAX_PEOPLE] if t.strip()
+        )
+        mood = model_words(said.mood or "", 200) or None
+        message = visible(state["messages"][-1].text)
         wishes = Wishes(
             kind=kind,
             genres=genres,
@@ -74,11 +80,10 @@ class Understand:
             people=people,
             original_language=said.original_language,
             services=frozenset(service_key(s) for s in said.services[:MAX_PEOPLE] if s.strip()),
-            topics=frozenset(
-                model_words(t, 40).lower() for t in said.topics[:MAX_PEOPLE] if t.strip()
-            ),
+            topics=topics,
             like_title=title_id if said.intent is Intent.RECOMMEND else None,
-            mood=model_words(said.mood or "", 200) or None,
+            mood=mood,
+            words=words_to_compare(message, topics, mood),
         )
         return Request(
             intent=said.intent,

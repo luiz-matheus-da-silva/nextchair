@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from nextwatch.agent.ports.model import ModelClient
 from nextwatch.agent.reviews import Reviews
 from nextwatch.services.use_cases.library import Library
+from nextwatch.services.use_cases.meaning import Meaning
 from nextwatch.services.use_cases.memory import Memory
 
 
@@ -13,6 +14,7 @@ class App:
     library: Library
     memory: Memory
     model: ModelClient
+    meaning: Meaning | None = None
 
     @property
     def reviews(self) -> Reviews:

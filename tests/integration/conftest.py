@@ -9,7 +9,7 @@ from nextwatch.data.migrate import upgrade
 
 @pytest.fixture(scope="session")
 def database_url() -> Iterator[str]:
-    with PostgresContainer("postgres:17", driver="psycopg") as postgres:
+    with PostgresContainer("pgvector/pgvector:pg17-trixie", driver="psycopg") as postgres:
         url = postgres.get_connection_url()
         upgrade(url)
         yield url
