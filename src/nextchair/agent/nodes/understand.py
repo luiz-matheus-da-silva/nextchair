@@ -59,10 +59,12 @@ class Understand:
             time_of_day=said.time_of_day,
             customer_name=said.customer_name,
             choice=said.choice,
+            topic=said.topic,
         )
         update: dict[str, Any] = {"request": request}
         # A bare name or number may look unrelated, but answers our own question.
-        if said.intent is Intent.OTHER and not (said.customer_name or said.choice):
+        answers_us = said.customer_name or said.choice or state.get("draft")
+        if said.intent is Intent.OTHER and not answers_us:
             update["messages"] = [AIMessage(OFF_TOPIC_REPLY)]  # FR-14
         return update
 

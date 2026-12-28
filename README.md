@@ -4,7 +4,7 @@
 
 A conversational booking assistant for barbershops and salons. It remembers each customer, so "Friday afternoon, the usual" is enough.
 
-**Status:** the booking conversation works in tests. The terminal chat is next.
+**Status:** booking, questions, listing, rescheduling and cancelling work in tests and in trials with both models. The terminal chat is next.
 
 ## What it will do
 

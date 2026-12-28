@@ -25,6 +25,12 @@ class Conversation:
             result = self._graph.invoke(turn, config, context=Session(customer_id))
         except ModelUnavailable as error:
             return error.user_message  # AC-09
+        # Everything said since the customer's last message, then any pending question.
+        replies: list[str] = []
+        for message in reversed(result["messages"]):
+            if message.type == "human":
+                break
+            replies.insert(0, str(message.content))
         if interrupts := result.get("__interrupt__"):
-            return str(interrupts[0].value)
-        return str(result["messages"][-1].content)
+            replies.append(str(interrupts[0].value))
+        return "\n".join(replies)

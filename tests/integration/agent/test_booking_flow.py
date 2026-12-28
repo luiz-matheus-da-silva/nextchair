@@ -53,6 +53,10 @@ class Chat:
         )
         self.customer = CustomerId(uuid4())
 
+    def restart(self, clock: FixedClock) -> None:
+        """A new process: same database, empty memory."""
+        self.conversation = build_conversation(self.engine, ZONE, self.model, clock)
+
     def send(self, message: str, *understood: Understanding | Exception) -> str:
         self.model.replies.extend(understood)
         reply = self.conversation.send(self.customer, "thread", message)

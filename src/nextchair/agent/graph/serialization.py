@@ -2,13 +2,13 @@
 
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
-from nextchair.agent.schemas.booking import Draft, Proposal
+from nextchair.agent.schemas.booking import Action, Draft, Proposal
 from nextchair.agent.schemas.understanding import CustomerRequest, Intent
 from nextchair.domain.entities.customer import TimeOfDay
 from nextchair.domain.rules.availability import Offer
 from nextchair.domain.value_objects.time_slot import TimeSlot
 
-STATE_TYPES = (CustomerRequest, Intent, Draft, Proposal, Offer, TimeSlot, TimeOfDay)
+STATE_TYPES = (CustomerRequest, Intent, Draft, Proposal, Offer, TimeSlot, TimeOfDay, Action)
 
 
 def state_serializer() -> JsonPlusSerializer:

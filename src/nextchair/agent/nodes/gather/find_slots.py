@@ -1,0 +1,82 @@
+"""Plain code, no model: offers times, or proposes the one the customer asked for."""
+
+from datetime import datetime
+from typing import Any
+from uuid import uuid4
+
+from langchain_core.messages import AIMessage
+from langgraph.runtime import Runtime
+
+from nextchair.agent.graph.state import ConversationState, Session
+from nextchair.agent.nodes.context import Shop
+from nextchair.agent.replies import ASK_NAME, IN_THE_PAST, Replies
+from nextchair.agent.schemas.booking import Action, Draft, Proposal
+from nextchair.domain.rules.availability import TIME_OF_DAY, TimeWindow, shop_today
+from nextchair.domain.value_objects.schedule import Weekday
+
+
+class FindSlots:
+    def __init__(self, shop: Shop) -> None:
+        self._shop = shop
+
+    def __call__(self, state: ConversationState, runtime: Runtime[Session]) -> dict[str, Any]:
+        customer_id = runtime.context.customer_id
+        draft = state.get("draft")
+        assert draft and draft.service_id and draft.day, "the earlier nodes guarantee these"
+        window = None
+        if draft.at:
+            window = TimeWindow(draft.at, draft.at.replace(second=59, microsecond=999999))
+        elif draft.time_of_day:
+            window = TIME_OF_DAY[draft.time_of_day]
+        result = self._shop.availability.search(
+            customer_id,
+            draft.service_id,
+            draft.day,
+            professional_id=draft.professional_id,
+            window=window,
+            moving=draft.appointment_id,
+        )
+
+        if draft.at and result.exact:
+            proposal = Proposal(result.offers[0], str(uuid4()))
+            needs_name = (
+                draft.action is Action.BOOK
+                and self._shop.customers.register(customer_id).name is None  # FR-02
+            )
+            if needs_name:
+                return {"proposal": proposal, "ready": False, "messages": [AIMessage(ASK_NAME)]}
+            return {"proposal": proposal, "ready": True}
+
+        replies = self._shop.replies()
+        intro = "These times are free:" if result.exact else self._why_not(replies, draft)
+        text = replies.offers(result.offers, intro)
+        return {"offered": result.offers, "ready": False, "messages": [AIMessage(text)]}
+
+    def _why_not(self, replies: Replies, draft: Draft) -> str:
+        assert draft.day, "checked by the caller"
+        now = self._shop.clock.now()
+        past = draft.day < shop_today(now, self._shop.zone) or (
+            draft.at is not None and datetime.combine(draft.day, draft.at, self._shop.zone) <= now
+        )
+        if past:
+            reason = IN_THE_PAST
+        elif not self._works_that_day(draft):
+            reason = replies.closed(Weekday(draft.day.weekday()), draft.professional_id)
+        else:
+            reason = "That time is not free." if draft.at else "Nothing is free then."
+        return f"{reason} The closest times are:"
+
+    def _works_that_day(self, draft: Draft) -> bool:
+        assert draft.day, "checked by the caller"
+        weekday = draft.day.weekday()
+        catalog = self._shop.availability.catalog()
+        able = {
+            p.id
+            for p in catalog.professionals
+            if p.active
+            and draft.service_id in p.service_ids
+            and draft.professional_id in (None, p.id)
+        }
+        return any(
+            h.professional_id in able and h.weekday == weekday for h in catalog.working_hours
+        )

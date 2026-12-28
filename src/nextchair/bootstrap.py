@@ -6,15 +6,19 @@ from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy import Engine, create_engine
 
 from nextchair.agent.conversation import Conversation
-from nextchair.agent.graph.builder import build_graph
+from nextchair.agent.graph.builder import Nodes, build_graph
 from nextchair.agent.graph.serialization import state_serializer
 from nextchair.agent.llm.client import FallbackModelClient
 from nextchair.agent.llm.factory import build_chat_model
-from nextchair.agent.nodes.collect import CollectDetails
-from nextchair.agent.nodes.commit import Commit
-from nextchair.agent.nodes.confirm import Confirm
-from nextchair.agent.nodes.find_slots import FindSlots
+from nextchair.agent.nodes.context import Shop
+from nextchair.agent.nodes.gather.collect import CollectDetails
+from nextchair.agent.nodes.gather.find_slots import FindSlots
+from nextchair.agent.nodes.gather.select_appointment import SelectAppointment
+from nextchair.agent.nodes.info.answer import Answer
+from nextchair.agent.nodes.info.list_appointments import ListAppointments
 from nextchair.agent.nodes.understand import Understand
+from nextchair.agent.nodes.write.commit import CommitBooking, CommitCancel, CommitReschedule
+from nextchair.agent.nodes.write.confirm import Confirm
 from nextchair.agent.ports.model import ModelClient
 from nextchair.channels.cli.demo import DemoLoader
 from nextchair.config import Settings
@@ -27,6 +31,8 @@ from nextchair.services.use_cases.availability import Availability
 from nextchair.services.use_cases.book import BookAppointment
 from nextchair.services.use_cases.cancel import CancelAppointment
 from nextchair.services.use_cases.customers import Customers
+from nextchair.services.use_cases.list_upcoming import ListUpcomingAppointments
+from nextchair.services.use_cases.reschedule import RescheduleAppointment
 
 
 def upgrade_database(settings: Settings) -> None:
@@ -50,15 +56,22 @@ def build_conversation(
 
     availability = Availability(unit_of_work, clock, zone)
     customers = Customers(unit_of_work, clock)
-    graph = build_graph(
+    upcoming = ListUpcomingAppointments(unit_of_work, clock)
+    shop = Shop(availability, customers, upcoming, clock, zone)
+    nodes = Nodes(
         understand=Understand(model, availability.catalog, clock, zone),
-        collect=CollectDetails(availability, customers, zone),
-        find=FindSlots(availability, customers, zone),
-        confirm=Confirm(availability, zone),
-        commit=Commit(BookAppointment(unit_of_work, clock, zone), availability, zone),
-        # Lost on restart. T30 replaces it with PostgreSQL (FR-40).
-        checkpointer=InMemorySaver(serde=state_serializer()),
+        collect=CollectDetails(shop),
+        find=FindSlots(shop),
+        select=SelectAppointment(shop),
+        answer=Answer(shop),
+        list_appointments=ListAppointments(shop),
+        confirm=Confirm(shop),
+        book=CommitBooking(shop, BookAppointment(unit_of_work, clock, zone)),
+        reschedule=CommitReschedule(shop, RescheduleAppointment(unit_of_work, clock, zone)),
+        cancel=CommitCancel(shop, CancelAppointment(unit_of_work, clock)),
     )
+    # Lost on restart. T30 replaces it with PostgreSQL (FR-40).
+    graph = build_graph(nodes, InMemorySaver(serde=state_serializer()))
     return Conversation(graph)
 
 

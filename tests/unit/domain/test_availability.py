@@ -179,3 +179,9 @@ def test_time_skipped_by_daylight_saving_is_not_offered() -> None:
     )
 
     assert starts(result, zone) == ["14 01:45", "14 03:00"]
+
+
+def test_an_earlier_day_can_be_the_closest_alternative() -> None:
+    result = search([hours(SAM, "09:00", "09:30", Weekday.SATURDAY)], day=date(2027, 1, 10))
+
+    assert starts(result)[0] == "09 09:00"

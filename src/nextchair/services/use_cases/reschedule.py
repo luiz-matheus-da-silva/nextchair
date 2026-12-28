@@ -5,7 +5,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from nextchair.domain.entities.appointment import Appointment, AppointmentStatus
-from nextchair.domain.value_objects.ids import AppointmentId, CustomerId
+from nextchair.domain.value_objects.ids import AppointmentId, CustomerId, ProfessionalId
 from nextchair.services.errors import CustomerNotFound, SlotTaken, SlotUnavailable
 from nextchair.services.ports.clock import Clock
 from nextchair.services.ports.unit_of_work import UnitOfWork, UnitOfWorkFactory
@@ -19,6 +19,8 @@ class RescheduleRequest:
     appointment_id: AppointmentId
     start: datetime
     expected_version: int
+    # None keeps the same professional.
+    professional_id: ProfessionalId | None = None
 
 
 class RescheduleAppointment:
@@ -42,8 +44,13 @@ class RescheduleAppointment:
             raise CustomerNotFound
         appointment = load_own(uow, request.appointment_id, request.customer_id)
         booked = appointment.status is AppointmentStatus.BOOKED
+        professional_id = request.professional_id or appointment.professional_id
         # Already there: a repeated confirmation (NFR-04).
-        if booked and appointment.period.start == request.start:
+        if (
+            booked
+            and appointment.period.start == request.start
+            and appointment.professional_id == professional_id
+        ):
             return appointment
 
         now = self._clock.now()
@@ -57,13 +64,13 @@ class RescheduleAppointment:
             uow,
             customer_id=request.customer_id,
             service=service,
-            professional_id=appointment.professional_id,
+            professional_id=professional_id,
             start=request.start,
             now=now,
             zone=self._zone,
             moving=appointment.id,
         )
-        moved = appointment.reschedule(offer.period)
+        moved = appointment.reschedule(offer.period, offer.professional_id)
         uow.appointments.update(moved)
         uow.commit()
         return moved

@@ -56,10 +56,17 @@ class Appointment(Entity):
             version=self.version + 1,
         )
 
-    def reschedule(self, period: TimeSlot) -> "Appointment":
+    def reschedule(
+        self, period: TimeSlot, professional_id: ProfessionalId | None = None
+    ) -> "Appointment":
         """Move to another slot (FR-32). Availability is checked by the use case."""
         self._require_booked()
-        return replace(self, period=period, version=self.version + 1)
+        return replace(
+            self,
+            period=period,
+            professional_id=professional_id or self.professional_id,
+            version=self.version + 1,
+        )
 
     def _require_booked(self) -> None:
         if self.status is not AppointmentStatus.BOOKED:

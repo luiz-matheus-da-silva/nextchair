@@ -29,6 +29,7 @@ FIELDS = {
     "time": "exact time as HH:MM on a 24-hour clock",
     "time_of_day": "morning, afternoon or evening, only when no exact time was said",
     "customer_name": "the customer's own name, when they give it",
+    "topic": "only for a question: services, prices, durations, professionals, hours or other",
     "choice": "1, 2 or 3 when they pick an offered time by its position",
 }
 
@@ -87,7 +88,12 @@ _EXAMPLES: list[tuple[str, dict[str, Any]]] = [
     ),
     ("when am I coming in?", {"intent": "list"}),
     ("show me my bookings", {"intent": "list"}),
-    ("how much is a $S?", {"intent": "question", "service": "$S"}),
+    ("how much is a $S?", {"intent": "question", "service": "$S", "topic": "prices"}),
+    ("how long does a $T take?", {"intent": "question", "service": "$T", "topic": "durations"}),
+    ("when do you close?", {"intent": "question", "topic": "hours"}),
+    ("who cuts hair there?", {"intent": "question", "topic": "professionals"}),
+    ("what do you offer?", {"intent": "question", "topic": "services"}),
+    ("is there parking?", {"intent": "question", "topic": "other"}),
     (
         "is $Q working on monday?",
         {
@@ -95,9 +101,15 @@ _EXAMPLES: list[tuple[str, dict[str, Any]]] = [
             "professional": "$Q",
             "day": "weekday",
             "weekday": "monday",
+            "topic": "hours",
         },
     ),
-    ("do you offer hair colouring?", {"intent": "question", "service": "hair colouring"}),
+    (
+        "do you offer hair colouring?",
+        {"intent": "question", "service": "hair colouring", "topic": "services"},
+    ),
+    ("can $Q do it instead?", {"intent": "reschedule", "professional": "$Q"}),
+    ("switch my appointment to $Q", {"intent": "reschedule", "professional": "$Q"}),
     ("call me Jordan", {"intent": "profile_update", "customer_name": "Jordan"}),
     ("Taylor Reed", {"intent": "profile_update", "customer_name": "Taylor Reed"}),
     ("the second one", {"intent": "book", "choice": 2}),

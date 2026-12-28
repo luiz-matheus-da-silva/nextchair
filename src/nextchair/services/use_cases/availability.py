@@ -4,7 +4,12 @@ from datetime import date
 from zoneinfo import ZoneInfo
 
 from nextchair.domain.rules.availability import SlotSearch, TimeWindow, find_slots
-from nextchair.domain.value_objects.ids import CustomerId, ProfessionalId, ServiceId
+from nextchair.domain.value_objects.ids import (
+    AppointmentId,
+    CustomerId,
+    ProfessionalId,
+    ServiceId,
+)
 from nextchair.services.ports.catalog import Catalog
 from nextchair.services.ports.clock import Clock
 from nextchair.services.ports.unit_of_work import UnitOfWorkFactory
@@ -28,11 +33,13 @@ class Availability:
         *,
         professional_id: ProfessionalId | None = None,
         window: TimeWindow | None = None,
+        moving: AppointmentId | None = None,
     ) -> SlotSearch:
         now = self._clock.now()
         with self._unit_of_work() as uow:
             catalog = uow.catalog.load()
-            booked = uow.appointments.booked_from(now)
+            # An appointment being moved must not block its own new time.
+            booked = tuple(a for a in uow.appointments.booked_from(now) if a.id != moving)
         service = next(s for s in catalog.services if s.id == service_id)
         return find_slots(
             service=service,

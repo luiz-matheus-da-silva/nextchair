@@ -115,7 +115,7 @@ def find_slots(
 
     # "Closest" means the smallest distance in time from what was asked (FR-23).
     target = datetime.combine(day, window.earliest if window else time.min, zone)
-    first = max(today, min(day, today + timedelta(days=SEARCH_DAYS)))
+    first = max(today, day - timedelta(days=SEARCH_DAYS))
     last = max(day, today) + timedelta(days=SEARCH_DAYS)
     candidates = [
         offer

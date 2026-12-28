@@ -9,7 +9,7 @@ from langgraph.graph.message import add_messages
 from nextchair.agent.schemas.booking import Draft, Proposal
 from nextchair.agent.schemas.understanding import CustomerRequest
 from nextchair.domain.rules.availability import Offer
-from nextchair.domain.value_objects.ids import CustomerId
+from nextchair.domain.value_objects.ids import AppointmentId, CustomerId
 
 
 class ConversationState(TypedDict):
@@ -18,6 +18,12 @@ class ConversationState(TypedDict):
     draft: NotRequired[Draft | None]
     offered: NotRequired[tuple[Offer, ...]]
     proposal: NotRequired[Proposal | None]
+    # Appointments listed for the customer to pick one.
+    choices: NotRequired[tuple[AppointmentId, ...]]
+    # True when the proposal is complete and only needs a "yes".
+    ready: NotRequired[bool]
+    # To notice that we are about to repeat ourselves (FR-55).
+    last_question: NotRequired[str | None]
 
 
 @dataclass(frozen=True, slots=True)

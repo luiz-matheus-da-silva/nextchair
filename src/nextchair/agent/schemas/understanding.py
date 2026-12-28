@@ -46,11 +46,14 @@ class Understanding(BaseModel):
     month: int | None = None
     time: str | None = Field(default=None, description="Exact time as HH:MM, 24-hour clock")
     time_of_day: TimeOfDay | None = None
+    topic: Literal["services", "prices", "durations", "professionals", "hours", "other"] | None = (
+        None
+    )
     customer_name: str | None = None
     choice: int | None = Field(default=None, description="Number of an offered time")
 
     @field_validator(
-        "service", "professional", "weekday", "time", "day", "customer_name", mode="before"
+        "service", "professional", "weekday", "time", "day", "customer_name", "topic", mode="before"
     )
     @classmethod
     def _blank_is_missing(cls, value: object) -> object:
@@ -114,6 +117,7 @@ class CustomerRequest:
     time_of_day: TimeOfDay | None = None
     customer_name: str | None = None
     choice: int | None = None
+    topic: str | None = None
 
     def __post_init__(self) -> None:
         # A checkpoint gives tuples back as lists.

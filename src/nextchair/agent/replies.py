@@ -1,66 +1,165 @@
 """Every sentence the assistant writes. Facts come from stored data, never from the model."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from nextchair.domain.entities.appointment import Appointment
+from nextchair.domain.entities.catalog import Professional, Service
 from nextchair.domain.rules.availability import Offer
+from nextchair.domain.value_objects.ids import ProfessionalId, ServiceId
+from nextchair.domain.value_objects.schedule import Weekday
 from nextchair.services.ports.catalog import Catalog
 
 ASK_DAY = "Which day would you like?"
+ASK_NEW_TIME = "When would you like to move it?"
 ASK_NAME = "I can book that. What is your name?"
+ANSWER_YES_OR_NO = "Please answer yes or no."
 NOT_BOOKED = "Nothing was booked. Tell me what you would like to change."
-DROPPED = "OK, I dropped that booking."
-NOT_YET = "I can't do that yet. For now I can book appointments."
+NOT_CHANGED = "Nothing was changed."
+DROPPED = "OK, I dropped that."
+OTHER_TIME = "No problem. Tell me another day or time."
+NOT_YET = "I can't update your preferences yet. I can book, move or cancel appointments."
 NO_SLOTS = "I found no free time. Please try another day or professional."
+NO_APPOINTMENTS = "You have no upcoming appointments."
 LIMIT_REACHED = "You already have 3 upcoming appointments, which is the maximum."
 ALREADY_BOOKED = "You already have an appointment at that time."
-IN_THE_PAST = "That time has passed. Which other time would you like?"
+IN_THE_PAST = "That time has passed."
+TOO_LATE = "It starts in less than 2 hours. Please call the shop to change it."
+OUTDATED = "That appointment changed meanwhile. Please ask again."
+SHOP_NOT_READY = "The shop has not published its services yet. Please call the shop."
+NO_INFORMATION = (
+    "I don't have that information. I can tell you about services, prices, durations, "
+    "our team and opening hours."
+)
+DID_NOT_UNDERSTAND = "Sorry, I did not get that."
+EXAMPLES = 'For example, say "Friday", "tomorrow at 3pm" or "the first one".'
 
 
 class Replies:
     def __init__(self, catalog: Catalog, zone: ZoneInfo) -> None:
         self._zone = zone
+        self._catalog = catalog
         self._services = {s.id: s for s in catalog.services}
         self._professionals = {p.id: p.name for p in catalog.professionals}
-        self._service_names = [s.name for s in catalog.services if s.active]
-        self._professional_names = [p.name for p in catalog.professionals if p.active]
 
     def ask_service(self) -> str:
-        return f"Which service would you like? We offer: {', '.join(self._service_names)}."
+        names = ", ".join(s.name for s in self._active_services())
+        return f"Which service would you like? We offer: {names}."
 
     def unknown(self, names: tuple[str, ...]) -> str:
         return (
             f"I don't know {', '.join(names)}. Our services are: "
-            f"{', '.join(self._service_names)}. Our team: {', '.join(self._professional_names)}."
+            f"{', '.join(s.name for s in self._active_services())}. "
+            f"Our team: {', '.join(p.name for p in self._active_professionals())}."
         )
 
-    def offers(self, offers: tuple[Offer, ...], *, exact: bool, asked_time: bool) -> str:
+    def nobody_offers(self, service_id: ServiceId) -> str:
+        return f"Nobody offers {self._services[service_id].name} at the moment."
+
+    def does_not_do(self, professional_id: ProfessionalId, service_id: ServiceId) -> str:
+        others = ", ".join(
+            p.name for p in self._active_professionals() if service_id in p.service_ids
+        )
+        return (
+            f"{self._professionals[professional_id]} does not do "
+            f"{self._services[service_id].name}. {others} does."
+        )
+
+    def closed(self, weekday: Weekday, professional_id: ProfessionalId | None) -> str:
+        day = weekday.name.capitalize()
+        if professional_id:
+            return f"{self._professionals[professional_id]} does not work on {day}."
+        return f"We are closed on {day} for that service."
+
+    def offers(self, offers: tuple[Offer, ...], intro: str) -> str:
         if not offers:
-            return NO_SLOTS
-        if exact:
-            intro = "These times are free:"
-        elif asked_time:
-            intro = "That time is not free. The closest ones are:"
-        else:
-            intro = "Nothing is free then. The closest times are:"
+            return f"{intro} {NO_SLOTS}".strip()
         lines = [
             f"{number}. {self._when(o.period.start)} with {self._professionals[o.professional_id]}"
             for number, o in enumerate(offers, start=1)
         ]
         return "\n".join([intro, *lines, "Which one?"])
 
-    def confirmation(self, offer: Offer, service_id: object) -> str:
+    def confirm_booking(self, offer: Offer, service_id: ServiceId) -> str:
         return f"Please confirm: {self._summary(offer, service_id)}. Book it? (yes/no)"
 
-    def booked(self, offer: Offer, service_id: object) -> str:
+    def booked(self, offer: Offer, service_id: ServiceId) -> str:
         return f"Booked: {self._summary(offer, service_id)}."
 
-    def _summary(self, offer: Offer, service_id: object) -> str:
-        service = next(s for key, s in self._services.items() if key == service_id)
-        price = f"{service.price.currency} {service.price.cents / 100:.2f}"
+    def confirm_move(self, offer: Offer, service_id: ServiceId, old: datetime) -> str:
+        return (
+            f"Please confirm: move your {self._services[service_id].name} from {self._when(old)} "
+            f"to {self._when(offer.period.start)} with "
+            f"{self._professionals[offer.professional_id]}. Move it? (yes/no)"
+        )
+
+    def moved(self, offer: Offer, service_id: ServiceId) -> str:
+        return f"Moved: {self._summary(offer, service_id)}."
+
+    def confirm_cancel(self, offer: Offer, service_id: ServiceId) -> str:
+        return f"Cancel your {self._summary(offer, service_id)}? (yes/no)"
+
+    def cancelled(self, offer: Offer, service_id: ServiceId) -> str:
+        return f"Cancelled: {self._summary(offer, service_id)}."
+
+    def appointments(self, appointments: Sequence[Appointment], intro: str) -> str:
+        lines = [
+            f"{number}. {self._services[a.service_id].name} with "
+            f"{self._professionals[a.professional_id]} on {self._when(a.period.start)}"
+            for number, a in enumerate(appointments, start=1)
+        ]
+        return "\n".join([intro, *lines])
+
+    def price_list(self, service_id: ServiceId | None) -> str:
+        return "\n".join(
+            f"{s.name}: {s.duration_minutes} minutes, {self._price(s)}"
+            for s in self._active_services()
+            if service_id in (None, s.id)
+        )
+
+    def team(self, service_id: ServiceId | None) -> str:
+        return "\n".join(
+            f"{p.name}: "
+            + ", ".join(s.name for s in self._active_services() if s.id in p.service_ids)
+            for p in self._active_professionals()
+            if service_id is None or service_id in p.service_ids
+        )
+
+    def hours(self, professional_id: ProfessionalId | None) -> str:
+        lines = []
+        for person in self._active_professionals():
+            if professional_id not in (None, person.id):
+                continue
+            by_day: dict[Weekday, list[str]] = {}
+            for period in sorted(self._catalog.working_hours, key=lambda h: h.starts_at):
+                if period.professional_id == person.id:
+                    by_day.setdefault(period.weekday, []).append(
+                        f"{period.starts_at:%H:%M}-{period.ends_at:%H:%M}"
+                    )
+            # Days with the same hours share a line.
+            grouped: dict[str, list[str]] = {}
+            for day in sorted(by_day):
+                grouped.setdefault(" and ".join(by_day[day]), []).append(day.name[:3].title())
+            text = "; ".join(f"{', '.join(days)} {times}" for times, days in grouped.items())
+            lines.append(f"{person.name}: {text or 'no hours published'}")
+        return "\n".join(lines)
+
+    def _active_services(self) -> list[Service]:
+        return [s for s in self._catalog.services if s.active]
+
+    def _active_professionals(self) -> list[Professional]:
+        return [p for p in self._catalog.professionals if p.active]
+
+    def _price(self, service: Service) -> str:
+        return f"{service.price.currency} {service.price.cents / 100:.2f}"
+
+    def _summary(self, offer: Offer, service_id: ServiceId) -> str:
+        service = self._services[service_id]
         return (
             f"{service.name} with {self._professionals[offer.professional_id]} on "
-            f"{self._when(offer.period.start)}, {service.duration_minutes} minutes, {price}"
+            f"{self._when(offer.period.start)}, {service.duration_minutes} minutes, "
+            f"{self._price(service)}"
         )
 
     def _when(self, moment: datetime) -> str:

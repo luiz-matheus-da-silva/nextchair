@@ -53,6 +53,7 @@ In development the Angular server proxies to the API; otherwise FastAPI serves t
 START -> understand -> route
   book / reschedule -> collect_details -> find_slots -> confirm (interrupt) -> commit -> remember
   cancel            -> select_appointment -> confirm (interrupt) -> commit -> remember
+  (reschedule selects the appointment first, too)
   question / list   -> answer
   profile update    -> update_profile
 all paths -> summarize_if_needed -> END
