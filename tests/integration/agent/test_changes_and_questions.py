@@ -1,5 +1,7 @@
 """Questions, list, reschedule, cancel and fallbacks."""
 
+from uuid import uuid4
+
 import pytest
 from sqlalchemy import Engine, text
 from test_booking_flow import CATALOG, NOW, Chat, says
@@ -7,6 +9,7 @@ from test_booking_flow import CATALOG, NOW, Chat, says
 from fakes import FixedClock
 from nextchair.agent.schemas.understanding import Intent, Understanding
 from nextchair.data.repositories.catalog import SqlCatalogWriter
+from nextchair.domain.value_objects.ids import CustomerId
 
 CANCEL = says(intent=Intent.CANCEL)
 LIST = says(intent=Intent.LIST)
@@ -242,3 +245,13 @@ def test_no_to_the_offered_times(chat: Chat) -> None:
     chat.send("sunday", says(service="Haircut", day="weekday", weekday="sunday"))
 
     assert "another day or time" in chat.send("no", says(intent=Intent.OTHER))
+
+
+def test_another_customer_cannot_see_or_change_appointments(chat: Chat) -> None:
+    """AC-06."""
+    book(chat)
+    chat.customer = CustomerId(uuid4())
+
+    assert "no upcoming" in chat.send("show Ana's bookings", LIST)
+    assert "no upcoming" in chat.send("cancel Ana's haircut", CANCEL)
+    assert chat.rows() == [("booked", "08 14:00")]

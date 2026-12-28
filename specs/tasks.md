@@ -19,7 +19,7 @@ Each milestone ends with something that runs.
 - [x] T14 Demo data with validation (FR-54)
 - [x] T22 Booking flow with confirmation (FR-02, FR-12, FR-15, FR-30; AC-02)
 - [x] T23 Questions, list, reschedule, cancel (FR-20, FR-31..33, FR-55; AC-08)
-- [ ] T24 Terminal client (FR-01, FR-50; AC-06)
+- [x] T24 Terminal client (FR-01, FR-50; AC-06)
 
 ## M3 Memory
 - [ ] T30 Checkpointer (FR-40)

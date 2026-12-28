@@ -75,6 +75,11 @@ def build_conversation(
     return Conversation(graph)
 
 
+def conversation(settings: Settings) -> Conversation:
+    engine = create_engine(settings.database_url.get_secret_value())
+    return build_conversation(engine, settings.shop_timezone, model_client(settings), SystemClock())
+
+
 def build_demo_loader(engine: Engine, zone: ZoneInfo, clock: Clock) -> DemoLoader:
     def unit_of_work() -> SqlUnitOfWork:
         return SqlUnitOfWork(engine, zone)

@@ -4,7 +4,7 @@
 
 A conversational booking assistant for barbershops and salons. It remembers each customer, so "Friday afternoon, the usual" is enough.
 
-**Status:** booking, questions, listing, rescheduling and cancelling work in tests and in trials with both models. The terminal chat is next.
+**Status:** booking, questions, listing, rescheduling and cancelling work in the terminal chat, with both models. Memory between sessions is next.
 
 ## What it will do
 
@@ -47,6 +47,15 @@ uv run nextchair migrate
 uv run nextchair seed seed/shop.toml
 uv run nextchair demo seed/demo.toml   # optional: invented customers and appointments
 ```
+
+Then talk to the assistant. It needs a model: set `OPENROUTER_API_KEY`, or use Ollama only (see `.env.example`).
+
+```
+uv run nextchair chat                          # as a new customer
+uv run nextchair chat --customer <customer ID>  # as a known one; demo prints the IDs
+```
+
+Appointments are stored in the database. The conversation itself is forgotten when you exit.
 
 The integration tests start their own PostgreSQL, so they need Docker running.
 
