@@ -49,6 +49,20 @@ def test_knowing_nothing_offers_popular_titles_without_reasons() -> None:
     assert {s.reason for s in result.suggestions} == {None}
 
 
+def test_matching_two_genres_beats_matching_one() -> None:
+    catalogue = [
+        title(1, "Liked", "comedy", "war"),
+        title(2, "Both", "comedy", "war", year=1950, popularity=1),
+        title(3, "One", "war", year=1960, popularity=1),
+        *(title(n, f"Filler {n}", "drama", year=1900, popularity=1) for n in range(10, 20)),
+        title(4, "Other comedy", "comedy", year=1970, popularity=1),
+    ]
+
+    result = for_you(catalogue, Taste(), {catalogue[0].id: Opinion(Verdict.LIKED, 5)})
+
+    assert result.suggestions[0].title.name == "Both"
+
+
 def test_a_rare_genre_counts_more_than_a_common_one() -> None:
     catalogue = [
         title(1, "Liked", "drama", "western"),

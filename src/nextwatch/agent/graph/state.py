@@ -28,6 +28,8 @@ class ConversationState(TypedDict):
     # How to take back the last thing saved.
     undo: NotRequired[TasteChange | None]
     last_turn_at: NotRequired[datetime]
+    # What the messages removed from a long conversation said (FR-46).
+    summary: NotRequired[str]
     # Set when the user erased their memory, so that the stored history goes too.
     erased: NotRequired[bool]
 

@@ -76,7 +76,9 @@ EXAMPLES = [
 ]
 
 
-def build_understand_prompt(genres: Sequence[str], shown: Sequence[str], asked: str) -> str:
+def build_understand_prompt(
+    genres: Sequence[str], shown: Sequence[str], asked: str, summary: str = ""
+) -> str:
     return json.dumps(
         {
             "role": "You read one message sent to a movie and series recommendation assistant.",
@@ -92,6 +94,7 @@ def build_understand_prompt(genres: Sequence[str], shown: Sequence[str], asked: 
             ],
             "allowed_genres": list(genres),
             "context": {
+                "earlier_conversation": summary or None,
                 "question_the_assistant_asked": asked or None,
                 "shown_list": [f"{n}. {name}" for n, name in enumerate(shown, start=1)],
             },

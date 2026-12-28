@@ -66,7 +66,7 @@ Content-based, computed by code on each request; nothing is stored.
 2. Each genre, director or creator, actor and decade collects the points of the reviewed titles
    that have it. A genre stated as liked adds 2.
 3. `rarity(genre) = log2(all titles / titles with the genre)`.
-4. `score = average over the candidate's genres of (points * rarity)
+4. `score = sum over the candidate's genres of (points * rarity) / sqrt(number of its genres)
    + 1.5 * director or creator points + 0.5 * points of each actor + 0.5 * decade points
    + popularity (0 to 1)`.
 

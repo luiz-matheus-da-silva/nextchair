@@ -74,9 +74,11 @@ class _Profile:
         self.rarity = {g: math.log2(len(catalogue) / n) for g, n in counts.items()}
 
     def parts(self, title: Title) -> list[_Part]:
-        # Averaged, so that a title does not win just by having many genres.
+        # Divided by the square root of the count: more matching genres score higher, while a
+        # title cannot win just by being filed under many. Plain averaging favoured one genre.
+        spread = math.sqrt(len(title.genres))
         parts = [
-            _Part(self.genres.get(g, 0) * self.rarity[g] / len(title.genres), ("genre", g))
+            _Part(self.genres.get(g, 0) * self.rarity[g] / spread, ("genre", g))
             for g in title.genres
         ]
         for person_id, role in {(c.person_id, c.role) for c in title.credits}:

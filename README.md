@@ -51,6 +51,8 @@ npm ci
 npm start        # http://localhost:4200
 ```
 
+The API writes one JSON line per chat turn, with no message content or account ID.
+
 Or talk to it in the terminal with `uv run nextwatch chat`.
 
 There is no login: an account is a name and a random ID. Whoever has the ID can use the account, and

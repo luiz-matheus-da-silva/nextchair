@@ -1,10 +1,12 @@
 """One message in, one reply out. Channels talk to the graph only through this."""
 
+import logging
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
@@ -13,8 +15,12 @@ from nextwatch.agent.errors import ModelUnavailable
 from nextwatch.agent.graph.state import ConversationState, Session
 from nextwatch.agent.phrases import NO, YES, normalized
 from nextwatch.agent.replies import EXPIRED, STARTERS
+from nextwatch.agent.summaries import KEEP, LONG, Summarizer
 from nextwatch.domain.value_objects.ids import UserId
+from nextwatch.observability import log_event
 from nextwatch.services.ports.clock import Clock
+
+logger = logging.getLogger(__name__)
 
 IDLE_LIMIT = timedelta(minutes=30)
 # One conversation per channel. Erasing a user's memory deletes all of them.
@@ -33,11 +39,27 @@ class Conversation:
         self,
         graph: CompiledStateGraph[ConversationState, Session, Any, Any],
         clock: Clock,
+        summarizer: Summarizer,
     ) -> None:
         self._graph = graph
         self._clock = clock
+        self._summarizer = summarizer
 
     def send(self, user_id: UserId, thread_id: str, text: str) -> Reply:
+        started = time.perf_counter()
+        reply, outcome = self._turn(user_id, thread_id, text)
+        # One line per turn (NFR-08). Never what was said, and never the account ID, which is
+        # all it takes to use an account.
+        log_event(
+            logger,
+            "turn",
+            channel=thread_id,
+            outcome=outcome,
+            duration_ms=round((time.perf_counter() - started) * 1000),
+        )
+        return reply
+
+    def _turn(self, user_id: UserId, thread_id: str, text: str) -> tuple[Reply, str]:
         config = self._config(user_id, thread_id)
         values = self._graph.get_state(config).values
         now = self._clock.now()
@@ -45,16 +67,33 @@ class Conversation:
             # An old "yes" must not erase anything (FR-45).
             self._graph.update_state(config, {"asking": "", "options": ()}, as_node="welcome")
             if normalized(text) in YES | NO:
-                return Reply(EXPIRED, _labels(STARTERS))
+                return Reply(EXPIRED, _labels(STARTERS)), "expired"
         turn: Any = {"messages": [HumanMessage(text)], "last_turn_at": now}
         try:
             result = self._graph.invoke(turn, config, context=Session(user_id=user_id))
         except ModelUnavailable as error:
-            return Reply(error.user_message, _labels(STARTERS))  # AC-06
+            return Reply(error.user_message, _labels(STARTERS)), "model_unavailable"  # AC-06
         reply = Reply(_since_last_message(result["messages"]), _labels(result.get("options", ())))
         if result.get("erased"):
             self._delete_history(user_id, thread_id)
-        return reply
+            return reply, "erased"
+        self._shorten(config, result)
+        request = result.get("request")
+        return reply, str(request.intent) if request else "unread"
+
+    def _shorten(self, config: RunnableConfig, state: Any) -> None:
+        """Replace old messages with a summary once a conversation grows long (FR-46)."""
+        messages = state["messages"]
+        if len(messages) <= LONG:
+            return
+        old = messages[:-KEEP]
+        summary = self._summarizer.summarize(state.get("summary", ""), old)
+        if summary is None:
+            return  # tried again on the next turn
+        removed = [RemoveMessage(id=m.id) for m in old]
+        self._graph.update_state(
+            config, {"messages": removed, "summary": summary}, as_node="welcome"
+        )
 
     def _delete_history(self, user_id: UserId, current: str) -> None:
         checkpointer = self._graph.checkpointer

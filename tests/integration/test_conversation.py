@@ -1,5 +1,7 @@
 """Whole conversations against a real database, with a scripted model (AC-01 to AC-07)."""
 
+import json
+import logging
 from collections.abc import Iterator, Sequence
 from datetime import datetime, timedelta
 from typing import Any
@@ -18,10 +20,12 @@ from nextwatch.agent.errors import ModelUnavailable
 from nextwatch.agent.graph.serialization import state_serializer
 from nextwatch.agent.schemas.curation import Curation, Pick
 from nextwatch.agent.schemas.review import ReviewReading
+from nextwatch.agent.schemas.summary import Summary
 from nextwatch.agent.schemas.understanding import Intent, Understanding
 from nextwatch.bootstrap import build_services
 from nextwatch.data.unit_of_work import SqlUnitOfWork
 from nextwatch.domain.value_objects.ids import UserId
+from nextwatch.observability import JsonLines
 
 NOW = datetime(2027, 1, 7, 20, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))
 
@@ -335,3 +339,29 @@ def test_reviews_decide_which_candidates_come_first(chat: Chat) -> None:
     reply = chat.send("something good", says(mood="good"), ModelUnavailable())
 
     assert reply.options[0] == "Orbit Returns (2020)"
+
+
+def test_a_long_conversation_is_summarized(chat: Chat) -> None:
+    """FR-46: old messages go, the summary reaches the next reading."""
+    for _ in range(10):
+        chat.send("My watchlist")
+
+    chat.send("My watchlist", Summary(summary="The user keeps checking the watchlist."))
+    chat.send("hmm", says(Intent.UNCLEAR))
+
+    assert "keeps checking the watchlist" in chat.model.seen[-1]
+    state = chat.saver.get({"configurable": {"thread_id": f"{chat.user}:cli"}})
+    assert state and len(state["channel_values"]["messages"]) == 8
+
+
+def test_a_turn_is_logged_without_content_or_account(
+    chat: Chat, caplog: pytest.LogCaptureFixture
+) -> None:
+    """NFR-02, NFR-08."""
+    with caplog.at_level(logging.INFO, logger="nextwatch"):
+        chat.send("my secret wish", says(Intent.UNCLEAR))
+
+    record = next(r for r in caplog.records if r.getMessage() == "turn")
+    line = JsonLines().format(record)
+    assert json.loads(line)["outcome"] == "unclear"
+    assert "secret" not in line and str(chat.user) not in line

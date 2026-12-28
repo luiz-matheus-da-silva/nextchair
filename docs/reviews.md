@@ -71,14 +71,15 @@ This is content-based filtering: titles are compared with a profile of what you 
 4. A candidate's score:
 
 ```
-average over its genres of (points x rarity)
+sum over its genres of (points x rarity) / square root of the number of genres
 + 1.5 x director points + 0.5 x each actor's points + 0.5 x decade points
 + popularity (0 to 1)
 ```
 
-As vectors, this is a weighted dot product between your taste vector and the title vector. The
-average over genres is a simple normalisation, so a title does not win by having many genres. It is
-not the L2 normalisation of cosine similarity. Almost every position is zero, so the code loops
+As vectors, this is a weighted dot product between your taste vector and the title vector. Dividing
+by the square root is the L2 normalisation of the title's genre vector, half of what cosine
+similarity does. A plain average was tried first: it let titles with a single genre rank above
+titles that matched two. Almost every position is zero, so the code loops
 over a title's own features instead of building a matrix, and needs neither NumPy nor TensorFlow.
 
 The reason shown is the rated title behind the largest positive part.

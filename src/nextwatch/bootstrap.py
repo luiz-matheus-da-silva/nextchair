@@ -25,6 +25,7 @@ from nextwatch.agent.nodes.understand import Understand
 from nextwatch.agent.nodes.welcome import Welcome
 from nextwatch.agent.ports.model import ModelClient
 from nextwatch.agent.reviews import Reviews
+from nextwatch.agent.summaries import Summarizer
 from nextwatch.channels.api.app import Services, create_app
 from nextwatch.config import Settings
 from nextwatch.data import migrate
@@ -32,6 +33,7 @@ from nextwatch.data.checkpoints import create_checkpoint_tables, open_checkpoint
 from nextwatch.data.unit_of_work import SqlUnitOfWork
 from nextwatch.domain.entities.title import Title
 from nextwatch.domain.value_objects.ids import UserId
+from nextwatch.observability import configure_logging
 from nextwatch.services.ports.clock import Clock, SystemClock
 from nextwatch.services.use_cases.library import Library
 from nextwatch.services.use_cases.memory import Memory
@@ -68,7 +70,7 @@ def build_services(
     library = Library(unit_of_work)
     memory = Memory(unit_of_work, clock)
     nodes = _nodes(App(library=library, memory=memory, model=model))
-    chat = Conversation(build_graph(nodes, checkpointer), clock)
+    chat = Conversation(build_graph(nodes, checkpointer), clock, Summarizer(model))
     return Services(chat=chat, library=library, memory=memory, reviews=Reviews(memory, model))
 
 
@@ -120,4 +122,5 @@ def build_api(
 def serve_api(settings: Settings, port: int) -> None:
     with open_app(settings) as services:
         # This computer only: accounts have no password.
+        configure_logging()
         uvicorn.run(create_app(services), host="127.0.0.1", port=port)

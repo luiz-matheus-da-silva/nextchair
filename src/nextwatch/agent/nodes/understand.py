@@ -29,7 +29,9 @@ class Understand:
         library = self._app.library
         listed = state.get("listed", ())
         shown = [label(t) for i in listed if (t := library.get(i))]
-        system = build_understand_prompt(library.genres(), shown, state.get("asking", ""))
+        system = build_understand_prompt(
+            library.genres(), shown, state.get("asking", ""), state.get("summary", "")
+        )
         said = self._app.model.generate(
             [SystemMessage(system), *state["messages"][-RECENT_MESSAGES:]], Understanding
         )

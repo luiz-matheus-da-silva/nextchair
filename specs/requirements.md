@@ -68,7 +68,7 @@ Priority: M (must), S (should), C (could).
 | FR-43 | M | The user can ask what is known about them. |
 | FR-44 | M | The user can remove one fact, or erase everything after confirming. |
 | FR-45 | M | A pending question expires after 30 minutes without a message. |
-| FR-46 | S | Long conversations are summarized. |
+| FR-46 | S | Above 20 messages, all but the last 6 are replaced by a short summary. |
 
 ## Interfaces
 
@@ -100,9 +100,10 @@ Priority: M (must), S (should), C (could).
 | NFR-02 | Store only what recommending needs; no message content in logs; tracing off by default. |
 | NFR-03 | Model calls have a deadline, limited retries, a fallback chain and a circuit breaker. |
 | NFR-04 | Performance: 95% of replies under 8 s with the chosen model; candidate search under 200 ms. |
-| NFR-05 | Cost: at most 2 model calls per turn (understand, choose). |
+| NFR-05 | Cost: at most 2 model calls per turn (understand, choose), plus 1 when a long conversation is summarized. |
 | NFR-06 | The clock and the model are injectable. |
 | NFR-07 | Lint and type checks pass; at least 85% coverage of the domain layer. |
+| NFR-08 | The API writes one JSON log line per chat turn, with channel, outcome and duration. Never message content or account IDs. |
 
 ## Out of scope
 

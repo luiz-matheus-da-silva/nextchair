@@ -28,10 +28,6 @@ One at a time. Write the test from the requirement, then the code.
 - [x] T43 README and CI
 - [x] T44 LangGraph Studio entry point (FR-53)
 
-## Later
-- [ ] T32 Summaries (FR-46)
-- [ ] T41 Structured logs
-
 ## M5 Reviews
 - [x] T50 Review entity, migration and repository; stars become feedback (FR-33, FR-34, AC-10)
 - [x] T51 Reviews API (FR-33)
@@ -44,3 +40,7 @@ One at a time. Write the test from the requirement, then the code.
 - [x] T62 Web: navigation, catalogue page, title page with the review form (FR-33, FR-60)
 - [x] T63 Web: "Recommended for you" (FR-61 to FR-63)
 - [x] T64 Document the reviews feature for study (docs/reviews.md)
+
+## M7 Long conversations and operation
+- [x] T32 Summaries (FR-46)
+- [x] T41 Structured logs (NFR-08)
