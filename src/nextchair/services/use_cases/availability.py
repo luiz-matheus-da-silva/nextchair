@@ -40,10 +40,16 @@ class Availability:
             catalog = uow.catalog.load()
             # An appointment being moved must not block its own new time.
             booked = tuple(a for a in uow.appointments.booked_from(now) if a.id != moving)
+            profile = uow.customers.get_profile(customer_id)
         service = next(s for s in catalog.services if s.id == service_id)
+        professionals = catalog.professionals
+        # Asking for someone by name outranks having asked not to be offered them.
+        if profile and professional_id is None:
+            avoided = profile.avoided_professional_ids
+            professionals = tuple(p for p in professionals if p.id not in avoided)
         return find_slots(
             service=service,
-            professionals=catalog.professionals,
+            professionals=professionals,
             working_hours=catalog.working_hours,
             appointments=booked,
             day=day,

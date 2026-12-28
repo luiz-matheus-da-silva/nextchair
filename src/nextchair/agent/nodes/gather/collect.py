@@ -13,12 +13,14 @@ from nextchair.agent.replies import (
     ASK_NEW_TIME,
     DID_NOT_UNDERSTAND,
     EXAMPLES,
+    NO_USUAL,
     SHOP_NOT_READY,
     Replies,
 )
 from nextchair.agent.schemas.booking import Action, Draft
 from nextchair.agent.schemas.understanding import CustomerRequest
 from nextchair.domain.rules.availability import Offer
+from nextchair.domain.value_objects.ids import CustomerId
 from nextchair.services.ports.catalog import Catalog
 from nextchair.services.use_cases.book import MAX_UPCOMING
 
@@ -64,13 +66,20 @@ class CollectDetails:
             }
         if request.unknown_names:
             return ask(replies.unknown(request.unknown_names), draft)  # AC-08
+        said: list[AIMessage] = []
+        if request.usual and draft.action is Action.BOOK:
+            usual, draft = self._apply_usual(customer_id, request, draft, catalog, replies)
+            if usual is None:
+                return ask(f"{NO_USUAL} {replies.ask_service()}", draft)
+            said.append(AIMessage(usual))
         if draft.service_id is None:
             return ask(replies.ask_service(), draft)
-        problem, draft = self._check_team(catalog, replies, draft)
+        problem, draft = self._check_team(customer_id, catalog, replies, draft)
         if problem:
             return ask(problem, draft)
         if draft.day is None:
-            return ask(ASK_NEW_TIME if draft.action is Action.RESCHEDULE else ASK_DAY, draft)
+            reply = ask(ASK_NEW_TIME if draft.action is Action.RESCHEDULE else ASK_DAY, draft)
+            return reply | {"messages": [*said, *reply["messages"]]}
         said_something = (
             request.day
             or request.at
@@ -80,10 +89,35 @@ class CollectDetails:
         )
         if draft.action is Action.RESCHEDULE and not said_something:
             return ask(ASK_NEW_TIME, draft)
-        return update | {"draft": draft, "ready": True}
+        return update | {"draft": draft, "ready": True, "messages": said}
+
+    def _apply_usual(
+        self,
+        customer_id: CustomerId,
+        request: CustomerRequest,
+        draft: Draft,
+        catalog: Catalog,
+        replies: Replies,
+    ) -> tuple[str | None, Draft]:
+        """Fill what the message left out from the profile, and say what that means (FR-42)."""
+        _, profile = self._shop.profiles.view(customer_id)
+        if profile is None or profile.usual_service_id is None:
+            return None, draft
+        service_id = request.service_id or profile.usual_service_id
+        preferred = profile.preferred_professional_id
+        if not any(
+            p.id == preferred and service_id in p.service_ids for p in catalog.professionals
+        ):
+            preferred = None
+        professional_id = request.professional_id or preferred
+        draft = replace(draft, service_id=service_id, professional_id=professional_id)
+        if not (draft.at or draft.time_of_day):
+            draft = replace(draft, time_of_day=profile.preferred_time)
+        meaning = replies.usual(profile.usual_service_id, preferred)
+        return meaning, draft
 
     def _check_team(
-        self, catalog: Catalog, replies: Replies, draft: Draft
+        self, customer_id: CustomerId, catalog: Catalog, replies: Replies, draft: Draft
     ) -> tuple[str | None, Draft]:
         assert draft.service_id, "asked before"
         able = {
@@ -94,6 +128,10 @@ class CollectDetails:
         if draft.professional_id and draft.professional_id not in able:  # FR-24
             text = replies.does_not_do(draft.professional_id, draft.service_id)
             return text, replace(draft, professional_id=None)
+        _, profile = self._shop.profiles.view(customer_id)
+        avoided = profile.avoided_professional_ids if profile else frozenset()
+        if draft.professional_id is None and able <= avoided:
+            return replies.only_avoided(draft.service_id), draft
         return None, draft
 
     def _merge(self, draft: Draft, request: CustomerRequest, offered: tuple[Offer, ...]) -> Draft:

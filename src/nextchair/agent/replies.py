@@ -6,8 +6,10 @@ from zoneinfo import ZoneInfo
 
 from nextchair.domain.entities.appointment import Appointment
 from nextchair.domain.entities.catalog import Professional, Service
+from nextchair.domain.entities.customer import Customer, CustomerProfile
 from nextchair.domain.rules.availability import Offer
 from nextchair.domain.value_objects.ids import ProfessionalId, ServiceId
+from nextchair.domain.value_objects.profile_change import Fact, ProfileChange
 from nextchair.domain.value_objects.schedule import Weekday
 from nextchair.services.ports.catalog import Catalog
 
@@ -20,7 +22,11 @@ NOT_CHANGED = "Nothing was changed."
 EXPIRED = "It has been a while, so I dropped what we were doing. Nothing was changed."
 DROPPED = "OK, I dropped that."
 OTHER_TIME = "No problem. Tell me another day or time."
-NOT_YET = "I can't update your preferences yet. I can book, move or cancel appointments."
+ALREADY_SAVED = "That is already what I have."
+ASK_WHAT_TO_CHANGE = "What would you like me to remember, change or forget about you?"
+SAVED = "Saved."
+PROFILE_OUTDATED = "Your preferences changed meanwhile. Please tell me again."
+NO_USUAL = "I don't have a usual saved for you."
 NO_SLOTS = "I found no free time. Please try another day or professional."
 NO_APPOINTMENTS = "You have no upcoming appointments."
 LIMIT_REACHED = "You already have 3 upcoming appointments, which is the maximum."
@@ -116,6 +122,79 @@ class Replies:
             for number, a in enumerate(appointments, start=1)
         ]
         return "\n".join([intro, *lines])
+
+    def usual(self, service_id: ServiceId, professional_id: ProfessionalId | None) -> str:
+        with_whom = f" with {self._professionals[professional_id]}" if professional_id else ""
+        return f"Your usual is {self._services[service_id].name}{with_whom}."
+
+    def only_avoided(self, service_id: ServiceId) -> str:
+        names = ", ".join(
+            p.name for p in self._active_professionals() if service_id in p.service_ids
+        )
+        return (
+            f"Only {names} does {self._services[service_id].name}, and you asked me not to offer "
+            "them. Ask for them by name if you would like that."
+        )
+
+    def profile(self, customer: Customer | None, profile: CustomerProfile | None) -> str:
+        lines = []
+        if customer and customer.name:
+            lines.append(f"Name: {customer.name}")
+        if profile:
+            if profile.usual_service_id:
+                lines.append(f"Usual service: {self._services[profile.usual_service_id].name}")
+            if profile.preferred_professional_id:
+                preferred = self._professionals[profile.preferred_professional_id]
+                lines.append(f"Preferred professional: {preferred}")
+            if profile.avoided_professional_ids:
+                avoided = sorted(self._professionals[i] for i in profile.avoided_professional_ids)
+                lines.append(f"Not to be offered: {', '.join(avoided)}")
+            if profile.preferred_days:
+                lines.append(f"Preferred days: {self._days(profile.preferred_days)}")
+            if profile.preferred_time:
+                lines.append(f"Preferred time: {profile.preferred_time.value}")
+            if profile.notes:
+                lines.append(f"Notes: {profile.notes}")
+        if not lines:
+            return "I have nothing saved about you."
+        return "\n".join(["This is what I have about you:", *lines])
+
+    def confirm_change(self, change: ProfileChange) -> str:
+        parts = []
+        if change.name:
+            parts.append(f"call you {change.name}")
+        if change.usual_service_id:
+            parts.append(f"use {self._services[change.usual_service_id].name} as your usual")
+        if change.preferred_professional_id:
+            parts.append(f"prefer {self._professionals[change.preferred_professional_id]}")
+        if change.avoided_professional_id:
+            parts.append(f"stop offering {self._professionals[change.avoided_professional_id]}")
+        if change.preferred_days:
+            parts.append(f"prefer {self._days(change.preferred_days)}")
+        if change.preferred_time:
+            parts.append(f"prefer the {change.preferred_time}")
+        if change.note:
+            parts.append(f'note "{change.note}"')
+        if change.forget:
+            parts.append(self._forgetting(change))
+        return f"Should I save this: {', '.join(parts)}? (yes/no)"
+
+    def _forgetting(self, change: ProfileChange) -> str:
+        if change.forget is Fact.PROFESSIONAL and change.forgotten_id:
+            name = self._professionals[ProfessionalId(change.forgotten_id)]
+            return f"forget what you told me about {name}"
+        forgotten = {
+            Fact.SERVICE: "your usual service",
+            Fact.PROFESSIONAL: "your preferred professional",
+            Fact.DAYS: "your preferred days",
+            Fact.TIME: "your preferred time",
+            Fact.NOTES: "your notes",
+        }
+        assert change.forget, "checked by the caller"
+        return f"forget {forgotten[change.forget]}"
+
+    def _days(self, days: frozenset[Weekday]) -> str:
+        return ", ".join(day.name.capitalize() for day in sorted(days))
 
     def price_list(self, service_id: ServiceId | None) -> str:
         return "\n".join(

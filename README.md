@@ -30,7 +30,7 @@ The full list is in the [constitution](specs/constitution.md).
 | Concern | Choice |
 |---|---|
 | Back end | Python 3.12, uv, FastAPI |
-| Agent | LangGraph, LangChain, models through OpenRouter or Ollama |
+| Agent | LangGraph, LangChain, models through OpenRouter, Gemini or Ollama |
 | Database | PostgreSQL 17, SQLAlchemy 2, Alembic |
 | Web chat | Angular, TypeScript |
 | Tests and quality | pytest, Testcontainers, Ruff, mypy |
@@ -48,7 +48,7 @@ uv run nextchair seed seed/shop.toml
 uv run nextchair demo seed/demo.toml   # optional: invented customers and appointments
 ```
 
-Then talk to the assistant. It needs a model: set `OPENROUTER_API_KEY`, or use Ollama only (see `.env.example`).
+Then talk to the assistant. It needs a model: set `OPENROUTER_API_KEY` or `GEMINI_API_KEY`, or use Ollama only (see `.env.example`). Customer messages are sent to the provider you choose. When one fails, the next in the chain takes over, and a provider that is down is skipped for a minute.
 
 ```
 uv run nextchair chat                          # as a new customer

@@ -6,9 +6,23 @@ from nextchair.agent.schemas.booking import Action, Draft, Proposal
 from nextchair.agent.schemas.understanding import CustomerRequest, Intent
 from nextchair.domain.entities.customer import TimeOfDay
 from nextchair.domain.rules.availability import Offer
+from nextchair.domain.value_objects.profile_change import Fact, ProfileChange
+from nextchair.domain.value_objects.schedule import Weekday
 from nextchair.domain.value_objects.time_slot import TimeSlot
 
-STATE_TYPES = (CustomerRequest, Intent, Draft, Proposal, Offer, TimeSlot, TimeOfDay, Action)
+STATE_TYPES = (
+    CustomerRequest,
+    Intent,
+    Draft,
+    Proposal,
+    Offer,
+    TimeSlot,
+    TimeOfDay,
+    Action,
+    ProfileChange,
+    Fact,
+    Weekday,
+)
 
 
 def state_serializer() -> JsonPlusSerializer:

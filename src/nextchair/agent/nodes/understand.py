@@ -1,6 +1,7 @@
 """First node: one model call, then code checks everything it said."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, time
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -10,6 +11,7 @@ from langchain_core.messages import AIMessage, SystemMessage
 from nextchair.agent.graph.state import ConversationState
 from nextchair.agent.phrases import CLARIFY, NO, YES, normalized
 from nextchair.agent.ports.model import ModelClient
+from nextchair.agent.profile_request import asks_for_the_usual, grounded, profile_change
 from nextchair.agent.prompts.understand import build_system_prompt
 from nextchair.agent.schemas.understanding import CustomerRequest, Intent, Understanding
 from nextchair.domain.rules.availability import shop_today
@@ -50,6 +52,28 @@ class Understand:
             [SystemMessage(system), *state["messages"][-RECENT_MESSAGES:]], Understanding
         )
 
+        text = str(state["messages"][-1].content)
+        usual = asks_for_the_usual(text) and said.intent is not Intent.QUESTION
+        usual = usual and said.change is None
+        if usual:
+            # Only what this message names: a model may copy old details from the history.
+            said = said.model_copy(
+                update={
+                    "service": self._mentioned(said.service, text),
+                    "professional": self._mentioned(said.professional, text),
+                }
+            )
+            if said.intent not in (Intent.RESCHEDULE, Intent.CANCEL):
+                said = said.model_copy(update={"intent": Intent.BOOK})
+
+        if said.intent is Intent.PROFILE_UPDATE and not usual:
+            said = grounded(
+                said,
+                text,
+                services=[s.name for s in services.values()],
+                professionals=[p.name for p in professionals.values()],
+            )
+
         service = services.get((said.service or "").casefold())
         professional = professionals.get((said.professional or "").casefold())
         request = CustomerRequest(
@@ -68,12 +92,36 @@ class Understand:
             choice=said.choice,
             topic=said.topic,
         )
-        update: dict[str, Any] = {"request": request}
+        update: dict[str, Any] = {"request": self._with_profile(request, said, state, usual)}
+        # Moving on to something else abandons a change that was waiting for "yes".
+        if said.intent not in (Intent.OTHER, Intent.QUESTION, Intent.LIST):
+            update["change"] = None
         # A bare name or number may look unrelated, but answers our own question.
         answers_us = said.customer_name or said.choice or state.get("draft")
         if said.intent is Intent.OTHER and not answers_us:
             update["messages"] = [AIMessage(OFF_TOPIC_REPLY)]  # FR-14
         return update
+
+    def _with_profile(
+        self,
+        request: CustomerRequest,
+        said: Understanding,
+        state: ConversationState,
+        usual: bool,
+    ) -> CustomerRequest:
+        request = replace(request, usual=usual)
+        if said.intent is not Intent.PROFILE_UPDATE or usual:
+            return request
+        if said.change == "view":
+            return replace(request, profile_view=True)
+        # A bare name in the middle of a booking answers "What is your name?".
+        if said.change is None and said.customer_name and state.get("draft"):
+            return request
+        change = profile_change(said, request.service_id, request.professional_id)
+        return replace(request, profile_change=change)
+
+    def _mentioned(self, name: str | None, text: str) -> str | None:
+        return name if name and name.casefold() in text.casefold() else None
 
     def _date(self, said: Understanding) -> date | None:
         if said.day is None:

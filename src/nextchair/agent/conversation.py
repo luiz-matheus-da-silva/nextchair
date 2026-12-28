@@ -87,6 +87,7 @@ class Conversation:
                 "ready": False,
                 "offered": (),
                 "choices": (),
+                "change": None,
                 "last_question": None,
                 "messages": [AIMessage(EXPIRED)],
             },

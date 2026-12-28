@@ -11,6 +11,7 @@ from nextchair.agent.schemas.booking import Draft, Proposal
 from nextchair.agent.schemas.understanding import CustomerRequest
 from nextchair.domain.rules.availability import Offer
 from nextchair.domain.value_objects.ids import AppointmentId, CustomerId
+from nextchair.domain.value_objects.profile_change import ProfileChange
 
 
 class ConversationState(TypedDict):
@@ -27,6 +28,9 @@ class ConversationState(TypedDict):
     last_question: NotRequired[str | None]
     # When the customer last wrote, to expire unfinished work (FR-47).
     last_turn_at: NotRequired[datetime]
+    # A profile change waiting for "yes", and the version the customer was shown.
+    change: NotRequired[ProfileChange | None]
+    change_version: NotRequired[int]
 
 
 @dataclass(frozen=True, slots=True)

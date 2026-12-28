@@ -14,9 +14,16 @@ class Settings(BaseSettings):
     database_url: SecretStr
     shop_timezone: ZoneInfo = ZoneInfo("America/Sao_Paulo")
 
-    # "provider:model", where the provider is openrouter or ollama.
+    # "provider:model", where the provider is openrouter, google or ollama. The fallback may list
+    # several, separated by commas and tried in order.
     model: str = "openrouter:anthropic/claude-haiku-5.5"
     fallback_model: str | None = "ollama:qwen3.5:4b"
     model_timeout_seconds: int = Field(default=20, gt=0)
     openrouter_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"
+
+    @property
+    def model_chain(self) -> tuple[str, ...]:
+        fallbacks = (self.fallback_model or "").split(",")
+        return tuple(spec.strip() for spec in (self.model, *fallbacks) if spec.strip())

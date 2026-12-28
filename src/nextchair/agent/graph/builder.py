@@ -16,11 +16,14 @@ from nextchair.agent.nodes.gather.select_appointment import SelectAppointment
 from nextchair.agent.nodes.info.answer import Answer
 from nextchair.agent.nodes.info.list_appointments import ListAppointments
 from nextchair.agent.nodes.info.repeat import Repeat
+from nextchair.agent.nodes.profile.commit import CommitProfile
+from nextchair.agent.nodes.profile.confirm import ConfirmProfile
+from nextchair.agent.nodes.profile.update import UpdateProfile
 from nextchair.agent.nodes.understand import Understand
 from nextchair.agent.nodes.write.commit import CommitBooking, CommitCancel, CommitReschedule
 from nextchair.agent.nodes.write.confirm import Confirm
 from nextchair.agent.phrases import NO, normalized
-from nextchair.agent.replies import DID_NOT_UNDERSTAND, DROPPED, EXAMPLES, NOT_YET, OTHER_TIME
+from nextchair.agent.replies import DID_NOT_UNDERSTAND, DROPPED, EXAMPLES, OTHER_TIME
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -32,6 +35,9 @@ class Nodes:
     answer: Answer
     list_appointments: ListAppointments
     repeat: Repeat
+    update_profile: UpdateProfile
+    confirm_profile: ConfirmProfile
+    commit_profile: CommitProfile
     confirm: Confirm
     book: CommitBooking
     reschedule: CommitReschedule
@@ -51,10 +57,6 @@ def _drop_draft(state: ConversationState) -> dict[str, Any]:
 
 def _new_booking(state: ConversationState) -> dict[str, Any]:
     return {"draft": None, "proposal": None, "ready": False, "offered": (), "choices": ()}
-
-
-def _not_yet(state: ConversationState) -> dict[str, Any]:
-    return {"messages": [AIMessage(NOT_YET)]}  # Replaced in T31.
 
 
 def _fallback(state: ConversationState) -> dict[str, Any]:
@@ -80,7 +82,9 @@ def build_graph(
     graph.add_node("commit_cancel", nodes.cancel)
     graph.add_node("drop_draft", _drop_draft)
     graph.add_node("new_booking", _new_booking)
-    graph.add_node("not_yet", _not_yet)
+    graph.add_node("update_profile", nodes.update_profile)
+    graph.add_node("confirm_profile", nodes.confirm_profile)
+    graph.add_node("commit_profile", nodes.commit_profile)
     graph.add_node("fallback", _fallback)
 
     graph.add_edge(START, "understand")
@@ -94,7 +98,8 @@ def build_graph(
             "list_appointments",
             "drop_draft",
             "new_booking",
-            "not_yet",
+            "update_profile",
+            "confirm_profile",
             "fallback",
             "repeat",
             "confirm",
@@ -106,10 +111,13 @@ def build_graph(
         "select_appointment",
         "answer",
         "list_appointments",
-        "not_yet",
+        "update_profile",
+        "commit_profile",
     ):
         graph.add_conditional_edges(
-            gathering, after_gather, ["collect_details", "find_slots", "confirm", END]
+            gathering,
+            after_gather,
+            ["collect_details", "find_slots", "confirm", "confirm_profile", END],
         )
     graph.add_conditional_edges("find_slots", after_find, ["confirm", END])
     graph.add_edge("new_booking", "collect_details")

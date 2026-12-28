@@ -13,15 +13,25 @@ def after_understand(state: ConversationState) -> str:
     picking = bool(draft and draft.action is not Action.BOOK and not draft.appointment_id)
     pending = bool(state.get("ready") and state.get("proposal"))
 
+    changing = bool(state.get("change"))
+
     if request.bare:
+        if changing:
+            return "confirm_profile"
         if pending:
             return "confirm"
         return "repeat" if request.bare == "clarify" else "fallback"
     # Nothing understood: repeat what is waiting for an answer, or say so (FR-55).
     if request.intent is Intent.OTHER and not (request.customer_name or request.choice):
+        if changing:
+            return "confirm_profile"
         if pending:
             return "confirm"
         return "fallback" if draft else END
+    if request.intent is Intent.PROFILE_UPDATE:
+        answering = request.customer_name or request.choice
+        if request.profile_view or request.profile_change or not answering:
+            return "update_profile"
     # "book" is not an answer to "cancel it?". A named service starts a new booking.
     if request.intent is Intent.BOOK and draft and draft.action is Action.CANCEL:
         if request.service_id:
@@ -53,14 +63,14 @@ def after_understand(state: ConversationState) -> str:
         if draft and draft.action is not Action.BOOK and _new_service(request, state):
             return "new_booking"
         return "collect_details"
-    if request.intent is Intent.PROFILE_UPDATE:
-        return "not_yet"
     return "fallback" if draft else END
 
 
 def after_gather(state: ConversationState) -> str:
     """After a node that may leave something ready to search for or to confirm."""
     draft = state.get("draft")
+    if state.get("change"):
+        return "confirm_profile"
     if state.get("ready"):
         return "confirm" if state.get("proposal") else "find_slots"
     if draft and draft.action is Action.RESCHEDULE and draft.appointment_id:

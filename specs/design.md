@@ -78,12 +78,17 @@ client keeps one thread per customer. Unfinished work expires after 30 idle minu
 so an old "yes" cannot confirm something the customer no longer sees. Stored messages are removed
 only by data deletion (T33).
 
+The profile is never sent to the model: code reads it and fills in the booking. "The usual" is
+recognised by code, and it means the usual service and preferred professional. What the message
+says wins over the profile.
+
 The profile is a relational table, not a free-form store: its fields are known and must be validated.
 
 ## 5. Data model
 
 - `customer(id, name, created_at)`
 - `customer_profile(customer_id, usual_service_id, preferred_professional_id, preferred_days, preferred_time, notes, version, updated_at)`
+- `customer_avoided_professional(customer_id, professional_id)`
 - `service(id, name, duration_minutes, price_cents, currency, active)`
 - `professional(id, name, active)`
 - `professional_service(professional_id, service_id)`

@@ -9,7 +9,7 @@ IDLE_LIMIT = timedelta(minutes=30)
 
 def is_unfinished(values: Mapping[str, Any], *, waiting: bool) -> bool:
     """A question awaiting "yes", or details that a later message would add to."""
-    return waiting or any(values.get(key) for key in ("draft", "offered", "choices"))
+    return waiting or any(values.get(key) for key in ("draft", "offered", "choices", "change"))
 
 
 def has_expired(last_turn_at: datetime | None, now: datetime) -> bool:

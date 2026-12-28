@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from nextchair.domain.entities.customer import TimeOfDay
 from nextchair.domain.value_objects.ids import ProfessionalId, ServiceId
+from nextchair.domain.value_objects.profile_change import ProfileChange
 
 
 class Intent(StrEnum):
@@ -50,10 +51,24 @@ class Understanding(BaseModel):
         None
     )
     customer_name: str | None = None
+    change: Literal["set", "remove", "avoid", "view"] | None = None
+    about: Literal["service", "professional", "days", "time", "notes"] | None = None
+    preferred_days: list[DayName] | None = None
+    note: str | None = None
     choice: int | None = Field(default=None, description="Number of an offered time")
 
     @field_validator(
-        "service", "professional", "weekday", "time", "day", "customer_name", "topic", mode="before"
+        "service",
+        "professional",
+        "weekday",
+        "time",
+        "day",
+        "customer_name",
+        "topic",
+        "change",
+        "about",
+        "note",
+        mode="before",
     )
     @classmethod
     def _blank_is_missing(cls, value: object) -> object:
@@ -67,6 +82,13 @@ class Understanding(BaseModel):
     def _short_name(cls, value: str | None) -> str | None:
         if value is not None and len(value) > 80:
             raise ValueError("a name is short")
+        return value
+
+    @field_validator("note")
+    @classmethod
+    def _short_note(cls, value: str | None) -> str | None:
+        if value is not None and len(value) > 200:
+            raise ValueError("a note is at most 200 characters")
         return value
 
     @field_validator("choice")
@@ -118,6 +140,10 @@ class CustomerRequest:
     customer_name: str | None = None
     choice: int | None = None
     topic: str | None = None
+    # "The usual", found by code and filled in from the profile (FR-42).
+    usual: bool = False
+    profile_view: bool = False
+    profile_change: ProfileChange | None = None
     # Set by code, without a model, for a reply that only answers us.
     bare: Literal["clarify", "yes_no"] | None = None
 

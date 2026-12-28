@@ -72,6 +72,13 @@ customer_profile = Table(
     Column("updated_at", DateTime(timezone=True)),
 )
 
+customer_avoided_professional = Table(
+    "customer_avoided_professional",
+    metadata,
+    Column("customer_id", Uuid, primary_key=True),
+    Column("professional_id", Uuid, primary_key=True),
+)
+
 appointment = Table(
     "appointment",
     metadata,

@@ -11,7 +11,7 @@ from nextchair.agent.conversation import Conversation
 from nextchair.agent.graph.builder import Nodes, build_graph
 from nextchair.agent.graph.serialization import state_serializer
 from nextchair.agent.llm.client import FallbackModelClient
-from nextchair.agent.llm.factory import build_chat_model
+from nextchair.agent.llm.factory import build_structured_model
 from nextchair.agent.nodes.context import Shop
 from nextchair.agent.nodes.gather.collect import CollectDetails
 from nextchair.agent.nodes.gather.find_slots import FindSlots
@@ -19,6 +19,9 @@ from nextchair.agent.nodes.gather.select_appointment import SelectAppointment
 from nextchair.agent.nodes.info.answer import Answer
 from nextchair.agent.nodes.info.list_appointments import ListAppointments
 from nextchair.agent.nodes.info.repeat import Repeat
+from nextchair.agent.nodes.profile.commit import CommitProfile
+from nextchair.agent.nodes.profile.confirm import ConfirmProfile
+from nextchair.agent.nodes.profile.update import UpdateProfile
 from nextchair.agent.nodes.understand import Understand
 from nextchair.agent.nodes.write.commit import CommitBooking, CommitCancel, CommitReschedule
 from nextchair.agent.nodes.write.confirm import Confirm
@@ -36,6 +39,7 @@ from nextchair.services.use_cases.book import BookAppointment
 from nextchair.services.use_cases.cancel import CancelAppointment
 from nextchair.services.use_cases.customers import Customers
 from nextchair.services.use_cases.list_upcoming import ListUpcomingAppointments
+from nextchair.services.use_cases.profiles import Profiles
 from nextchair.services.use_cases.reschedule import RescheduleAppointment
 
 
@@ -50,8 +54,8 @@ def catalog_writer(settings: Settings) -> CatalogWriter:
 
 
 def model_client(settings: Settings) -> ModelClient:
-    specs = (settings.model, settings.fallback_model)
-    return FallbackModelClient([build_chat_model(spec, settings) for spec in specs if spec])
+    models = [build_structured_model(spec, settings) for spec in settings.model_chain]
+    return FallbackModelClient(models, deadline=settings.model_timeout_seconds)
 
 
 def build_conversation(
@@ -67,7 +71,8 @@ def build_conversation(
     availability = Availability(unit_of_work, clock, zone)
     customers = Customers(unit_of_work, clock)
     upcoming = ListUpcomingAppointments(unit_of_work, clock)
-    shop = Shop(availability, customers, upcoming, clock, zone)
+    profiles = Profiles(unit_of_work, clock)
+    shop = Shop(availability, customers, profiles, upcoming, clock, zone)
     nodes = Nodes(
         understand=Understand(model, availability.catalog, clock, zone),
         collect=CollectDetails(shop),
@@ -76,6 +81,9 @@ def build_conversation(
         answer=Answer(shop),
         list_appointments=ListAppointments(shop),
         repeat=Repeat(),
+        update_profile=UpdateProfile(shop),
+        confirm_profile=ConfirmProfile(shop),
+        commit_profile=CommitProfile(shop),
         confirm=Confirm(shop),
         book=CommitBooking(shop, BookAppointment(unit_of_work, clock, zone)),
         reschedule=CommitReschedule(shop, RescheduleAppointment(unit_of_work, clock, zone)),

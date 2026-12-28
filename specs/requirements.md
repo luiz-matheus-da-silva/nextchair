@@ -56,7 +56,7 @@ One shop, several professionals, one time zone. Customers talk to the assistant 
 |---|---|---|
 | FR-40 | M | Keep conversation history per thread, surviving restarts. |
 | FR-47 | M | An unfinished request or confirmation expires after 30 minutes without a message. The assistant says so and writes nothing. |
-| FR-41 | M | Keep a long-term profile per customer: name, usual service, preferred professional, preferred days and times, notes. |
+| FR-41 | M | Keep a long-term profile per customer: name, usual service, preferred professional, professionals to avoid, preferred days and times, notes. |
 | FR-42 | M | Understand "the usual" from the profile and state what it means before booking. |
 | FR-43 | M | Let the customer view, correct and remove profile facts. |
 | FR-44 | M | Summarize long conversations without losing the pending booking or any profile fact. |
@@ -86,6 +86,11 @@ then nothing is written.
 **AC-03 The usual** (FR-41, FR-42)
 Given a profile with usual service "haircut" and professional "Sam", when the customer says
 "Friday afternoon, the usual" in a new thread, then haircut slots with Sam on Friday afternoon are offered.
+
+**AC-11 Viewing and changing the profile** (FR-41, FR-43, FR-46)
+Given a customer asks what is stored, then only their own profile is shown. When they state, correct
+or remove a preference, then it is saved only after a clear "yes". A professional they asked to
+avoid is not offered unless they ask for that professional by name.
 
 **AC-04 Relative dates** (FR-13)
 Given the clock is Thursday 23:30 in the shop's time zone, when the customer says "tomorrow",
@@ -117,7 +122,7 @@ then the change is written once. After 30 minutes, nothing is written.
 |---|---|
 | NFR-01 | Security: secrets only in environment variables; parameterized queries; tools receive the customer ID from the session, not from the model. |
 | NFR-02 | Privacy: store only what booking needs; no message content in application logs; tracing off by default. |
-| NFR-03 | Reliability: model calls have a timeout, limited retries and a fallback model. |
+| NFR-03 | Reliability: model calls have a timeout, limited retries and a fallback model. Every call has a deadline. A circuit breaker skips a provider that is down and tries it again after a pause. |
 | NFR-04 | Idempotency: a repeated confirmation never creates a second appointment. |
 | NFR-05 | Performance: 95% of replies under 8 s with the chosen model; slot search under 200 ms. |
 | NFR-06 | Cost: at most 2 model calls per customer turn, excluding summarization. |

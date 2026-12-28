@@ -8,12 +8,14 @@ from nextchair.services.ports.clock import Clock
 from nextchair.services.use_cases.availability import Availability
 from nextchair.services.use_cases.customers import Customers
 from nextchair.services.use_cases.list_upcoming import ListUpcomingAppointments
+from nextchair.services.use_cases.profiles import Profiles
 
 
 @dataclass(frozen=True, slots=True)
 class Shop:
     availability: Availability
     customers: Customers
+    profiles: Profiles
     upcoming: ListUpcomingAppointments
     clock: Clock
     zone: ZoneInfo
