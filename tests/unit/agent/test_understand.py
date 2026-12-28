@@ -80,12 +80,6 @@ def test_prompt_has_the_catalogue_and_only_recent_messages() -> None:
     assert [m.content for m in rest] == [f"message {number}" for number in range(14, 20)]
 
 
-def test_invalid_time_from_the_model_is_ignored() -> None:
-    update, _ = run(Understanding(intent=Intent.BOOK, time="25:99"))
-
-    assert update["request"].at is None
-
-
 def test_model_failure_is_not_hidden() -> None:
     node = Understand(
         FakeClient(ModelUnavailable()), lambda: CATALOG, FixedClock(THURSDAY_NIGHT), ZONE

@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage, SystemMessage
 
 from nextchair.agent.graph.state import ConversationState
 from nextchair.agent.ports.model import ModelClient
-from nextchair.agent.prompts.understand import SYSTEM
+from nextchair.agent.prompts.understand import build_system_prompt
 from nextchair.agent.schemas.understanding import CustomerRequest, Intent, Understanding
 from nextchair.domain.rules.availability import shop_today
 from nextchair.domain.rules.dates import DateKind, DateReference, resolve_date
@@ -36,9 +36,8 @@ class Understand:
         catalog = self._catalog()
         services = {s.name.casefold(): s for s in catalog.services if s.active}
         professionals = {p.name.casefold(): p for p in catalog.professionals if p.active}
-        system = SYSTEM.format(
-            services=", ".join(s.name for s in services.values()),
-            professionals=", ".join(p.name for p in professionals.values()),
+        system = build_system_prompt(
+            [s.name for s in services.values()], [p.name for p in professionals.values()]
         )
         said = self._model.generate(
             [SystemMessage(system), *state["messages"][-RECENT_MESSAGES:]], Understanding
@@ -56,7 +55,7 @@ class Understand:
                 if name and not found
             ),
             day=self._date(said),
-            at=_time(said.time),
+            at=time.fromisoformat(said.time) if said.time else None,
             time_of_day=said.time_of_day,
         )
         update: dict[str, Any] = {"request": request}
@@ -74,10 +73,3 @@ class Understand:
             month=said.month,
         )
         return resolve_date(reference, shop_today(self._clock.now(), self._zone))
-
-
-def _time(text: str | None) -> time | None:
-    try:
-        return time.fromisoformat(text) if text else None
-    except ValueError:
-        return None

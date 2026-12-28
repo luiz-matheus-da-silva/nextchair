@@ -1,11 +1,12 @@
 """What one customer message means (FR-10, FR-11)."""
 
+import re
 from dataclasses import dataclass
 from datetime import date, time
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from nextchair.domain.entities.customer import TimeOfDay
 from nextchair.domain.value_objects.ids import ProfessionalId, ServiceId
@@ -25,7 +26,13 @@ DayName = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "satur
 
 
 class Understanding(BaseModel):
-    """The model reports what was said. It never calculates a date."""
+    """The model reports what was said. It never calculates a date.
+
+    Invalid output fails validation, so the client retries and then uses the fallback model.
+    Ranges are checked here and not in the JSON schema, which not every provider supports.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     intent: Intent
     service: str | None = Field(default=None, description="Service name from the list")
@@ -39,6 +46,44 @@ class Understanding(BaseModel):
     month: int | None = None
     time: str | None = Field(default=None, description="Exact time as HH:MM, 24-hour clock")
     time_of_day: TimeOfDay | None = None
+
+    @field_validator("service", "professional", "weekday", "time", "day", mode="before")
+    @classmethod
+    def _blank_is_missing(cls, value: object) -> object:
+        # Small models often write "" or "null" for a field they should leave out.
+        if isinstance(value, str) and value.strip().casefold() in ("", "null", "none"):
+            return None
+        return value
+
+    @field_validator("service", "professional")
+    @classmethod
+    def _short_name(cls, value: str | None) -> str | None:
+        if value is not None and len(value) > 80:
+            raise ValueError("a name is short")
+        return value
+
+    @field_validator("time")
+    @classmethod
+    def _clock_time(cls, value: str | None) -> str | None:
+        if value is not None and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", value):
+            raise ValueError("a time is HH:MM on a 24-hour clock")
+        return value
+
+    @model_validator(mode="after")
+    def _consistent_day(self) -> Self:
+        if self.day in ("weekday", "next_weekday"):
+            if self.weekday is None:
+                raise ValueError("this kind of day needs a weekday")
+        else:
+            self.weekday = None
+        if self.day == "calendar":
+            if self.day_of_month is None or not 1 <= self.day_of_month <= 31:
+                raise ValueError("a calendar day needs a day_of_month from 1 to 31")
+            if self.month is not None and not 1 <= self.month <= 12:
+                raise ValueError("a month is from 1 to 12")
+        else:
+            self.day_of_month = self.month = None
+        return self
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
