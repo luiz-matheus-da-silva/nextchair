@@ -1,0 +1,39 @@
+<header>
+  <h2 [id]="id">{{ heading() }}</h2>
+  @if (before() || after()) {
+    <div class="arrows">
+      <button
+        type="button"
+        [attr.aria-label]="t('previous')"
+        [attr.aria-controls]="id + '-track'"
+        [disabled]="!before()"
+        (click)="move(-1)"
+      >
+        <svg lucideChevronLeft [size]="20"></svg>
+      </button>
+      <button
+        type="button"
+        [attr.aria-label]="t('next')"
+        [attr.aria-controls]="id + '-track'"
+        [disabled]="!after()"
+        (click)="move(1)"
+      >
+        <svg lucideChevronRight [size]="20"></svg>
+      </button>
+    </div>
+  }
+</header>
+<div
+  #track
+  class="track"
+  role="group"
+  [id]="id + '-track'"
+  [attr.aria-labelledby]="id"
+  [class.fade-start]="before()"
+  [class.fade-end]="after()"
+  (scroll)="measure()"
+>
+  @for (item of items(); track item.id) {
+    <app-title-card [title]="item" />
+  }
+</div>

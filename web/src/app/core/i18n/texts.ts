@@ -232,9 +232,11 @@ export const TEXTS = {
     'O NextWatch recomenda filmes e séries a partir do que você gosta.',
   ],
   notFound: ['Page not found', 'Página no encontrada', 'Página não encontrada'],
+  original: ['Original', 'Original', 'Original'],
   translate: ['Translate', 'Traducir', 'Traduzir'],
+  previous: ['Previous', 'Anterior', 'Anterior'],
+  next: ['Next', 'Siguiente', 'Próximo'],
   translating: ['Translating…', 'Traduciendo…', 'Traduzindo…'],
-  seeOriginal: ['See the original', 'Ver el original', 'Ver o original'],
   machineTranslation: [
     'Machine translation by MyMemory.',
     'Traducción automática de MyMemory.',

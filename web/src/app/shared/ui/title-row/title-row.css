@@ -2,20 +2,80 @@
   display: block;
   margin-top: 32px;
 }
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 8px;
+}
 h2 {
-  margin: 0 0 8px;
+  min-width: 0;
+  margin: 0;
   font-size: 1.25rem;
 }
+.arrows {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.arrows button {
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+}
+.arrows button:hover:enabled {
+  background: var(--line);
+}
+.arrows button:disabled {
+  opacity: 0.35;
+}
 .track {
+  --edge: 48px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: clamp(132px, 38vw, 176px);
   gap: 12px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   /* Room for the lifted card and its focus ring. */
-  padding: 4px 2px 12px;
+  padding: 4px 2px 8px;
+  scroll-padding-inline: var(--edge);
   scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+/* A side with more to see fades out, instead of being cut with a hard edge. */
+.fade-start {
+  mask-image: linear-gradient(to right, transparent, #000 var(--edge));
+}
+.fade-end {
+  mask-image: linear-gradient(to left, transparent, #000 var(--edge));
+}
+.fade-start.fade-end {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--edge),
+    #000 calc(100% - var(--edge)),
+    transparent
+  );
 }
 app-title-card {
   scroll-snap-align: start;
+}
+/* A finger swipes: the arrows would only take room from the heading. */
+@media (hover: none) {
+  .arrows {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    scroll-behavior: auto;
+  }
 }

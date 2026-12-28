@@ -53,7 +53,7 @@ Priority: M (must), S (should), C (could).
 
 | ID | P | Requirement |
 |---|---|---|
-| FR-103 | S | A public review can be translated into the language on screen by an external service, on request, and the original shown again. A translation is kept and not asked for twice. |
+| FR-103 | S | A public review can be translated into the language on screen by an external service, from any review, long or short: the dialog opens in the language on screen and can show the original. A translation is kept and not asked for twice. |
 | NFR-10 | M | A call to another service is tried again after a passing failure when repeating it cannot change anything twice, and the user is told when it fails. |
 | FR-102 | S | Each screen has its own title, description and canonical address in the language on screen. A title's address carries its name. Only the screen reachable without an account asks to be indexed. |
 | FR-101 | S | On a wide screen, the list of titles and a title's page open the same conversation in a panel beside them, offering on a title's page to ask for something like it. Small screens keep the chat screen only. |

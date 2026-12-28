@@ -1,0 +1,66 @@
+<dialog #dialog aria-labelledby="review-author" (click)="outside($event)">
+  @if (reading(); as review) {
+    <div class="box">
+      <header class="who">
+        <span class="initial" aria-hidden="true">{{ review.author.charAt(0).toUpperCase() }}</span>
+        <span class="name">
+          <strong id="review-author">{{ review.author }}</strong>
+          <span>{{ review.written | date: 'dd/MM/yyyy' }} · TMDB</span>
+        </span>
+        @if (review.score !== null) {
+          <span class="chip"><svg lucideStar [size]="14"></svg>{{ review.score }}/10</span>
+        }
+        <button type="button" class="close" [attr.aria-label]="t('close')" (click)="close()">
+          <svg lucideX [size]="20"></svg>
+        </button>
+      </header>
+      @if (translatable()) {
+        <div class="tools">
+          <div class="switch" role="group" [attr.aria-label]="t('language')">
+            <button type="button" [attr.aria-pressed]="!showing()" (click)="original()">
+              {{ t('original') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="showing()"
+              [attr.aria-busy]="translating()"
+              (click)="translate()"
+            >
+              @if (translating()) {
+                <svg lucideLoaderCircle class="spin" [size]="16"></svg>
+              } @else {
+                <svg lucideLanguages [size]="16"></svg>
+              }
+              {{ ownLanguage() }}
+            </button>
+          </div>
+          @if (showing()) {
+            <span class="note">{{ t('machineTranslation') }}</span>
+          }
+          @if (failure(); as why) {
+            <p role="alert">{{ t(why) }}</p>
+          }
+        </div>
+      }
+      <div class="text" tabindex="0" [attr.lang]="showing() || loading() ? null : 'en'">
+        <!-- Always present, so that the start of the wait is announced. -->
+        <div role="status">
+          @if (loading()) {
+            <p class="waiting">
+              <svg lucideLoaderCircle class="spin" [size]="20"></svg> {{ t('translating') }}
+            </p>
+          }
+        </div>
+        @if (loading()) {
+          <div class="lines" aria-hidden="true">
+            @for (line of [1, 2, 3, 4, 5]; track line) {
+              <i class="skeleton"></i>
+            }
+          </div>
+        } @else {
+          <app-rich-text [text]="showing() ? translated()! : review.text" />
+        }
+      </div>
+    </div>
+  }
+</dialog>
