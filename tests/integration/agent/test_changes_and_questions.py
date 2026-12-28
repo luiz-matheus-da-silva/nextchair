@@ -83,7 +83,7 @@ def test_unclear_answer_asks_for_yes_or_no(chat: Chat) -> None:
 def test_repeated_question_gets_a_hint(chat: Chat) -> None:
     chat.send("a haircut", says(service="Haircut"))
 
-    assert "for example" in chat.send("whenever", says()).casefold()
+    assert "for example" in chat.send("hmm, maybe", says()).casefold()
 
 
 def test_professional_who_does_not_do_the_service(chat: Chat) -> None:

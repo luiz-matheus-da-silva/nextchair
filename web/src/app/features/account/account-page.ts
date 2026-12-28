@@ -1,3 +1,4 @@
+import { LucideArrowRight, LucideCalendarPlus } from '@lucide/angular';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -6,16 +7,19 @@ import { AccountStore } from './account.store';
 
 @Component({
   selector: 'app-account-page',
+  imports: [LucideArrowRight, LucideCalendarPlus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Who is booking?</h1>
-    <p>An account keeps your preferences and appointments. There is no password.</p>
+    <p>Your appointments and preferences stay with your account. No password.</p>
 
     <form (submit)="create($event, name.value)">
       <label for="name">Your name</label>
       <div class="row">
         <input #name id="name" type="text" maxlength="80" autocomplete="given-name" required />
-        <button type="submit" [disabled]="busy()">Create account</button>
+        <button type="submit" [disabled]="busy()">
+          <svg lucideCalendarPlus [size]="18"></svg> Start booking
+        </button>
       </div>
     </form>
 
@@ -23,7 +27,9 @@ import { AccountStore } from './account.store';
       <label for="id">Or return with your account ID</label>
       <div class="row">
         <input #id id="id" type="text" autocomplete="off" required />
-        <button type="submit" class="quiet" [disabled]="busy()">Continue</button>
+        <button type="submit" class="quiet" [disabled]="busy()">
+          Continue <svg lucideArrowRight [size]="18"></svg>
+        </button>
       </div>
     </form>
 
@@ -32,8 +38,33 @@ import { AccountStore } from './account.store';
     }
   `,
   styles: `
+    :host {
+      display: block;
+      margin-top: 24px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      background: var(--surface);
+      animation: arrive 180ms ease-out;
+    }
+    h1 {
+      margin-top: 0;
+    }
     form {
       margin-top: 24px;
+    }
+    /* Returning is the less common path. */
+    form + form {
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+    @media (max-width: 480px) {
+      .row {
+        flex-direction: column;
+      }
+      input {
+        flex: none;
+      }
     }
   `,
 })

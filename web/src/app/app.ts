@@ -1,21 +1,29 @@
+import { LucideCheck, LucideCopy, LucideLogOut } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AccountStore } from './features/account/account.store';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, LucideCheck, LucideCopy, LucideLogOut],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header>
       <div class="bar">
-        <span class="brand">NextChair</span>
+        <span class="brand"><img src="logo.png" alt="" width="32" height="32" />NextChair</span>
         @if (accounts.account(); as account) {
           <span class="who">{{ account.name }}</span>
           <button type="button" class="quiet" (click)="copy(account.id)">
+            @if (copied()) {
+              <svg lucideCheck [size]="18"></svg>
+            } @else {
+              <svg lucideCopy [size]="18"></svg>
+            }
             {{ copied() ? 'Copied' : 'Copy ID' }}
           </button>
-          <button type="button" class="quiet" (click)="leave()">Switch account</button>
+          <button type="button" class="quiet" (click)="leave()">
+            <svg lucideLogOut [size]="18"></svg> Switch account
+          </button>
         }
       </div>
     </header>
@@ -24,30 +32,49 @@ import { AccountStore } from './features/account/account.store';
     </main>
   `,
   styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
     header {
       border-bottom: 1px solid var(--line);
       background: var(--surface);
-      padding: 12px 16px;
+      padding: 8px 16px;
     }
     .bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      min-height: 44px;
+      gap: 8px;
       max-width: var(--column);
       margin: 0 auto;
+    }
+    /* Account actions are secondary: they must not compete with the conversation. */
+    .bar button {
+      padding: 0 12px;
+      border-color: transparent;
+      color: var(--pole);
     }
     .who {
       margin-left: auto;
     }
     .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-weight: 700;
       color: var(--pole);
     }
     main {
-      max-width: var(--column);
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      width: 100%;
+      max-width: calc(var(--column) + 32px);
       margin: 0 auto;
-      padding: 16px;
+      padding: 16px 16px 0;
     }
   `,
 })

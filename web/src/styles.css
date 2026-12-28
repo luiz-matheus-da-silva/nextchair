@@ -68,6 +68,10 @@ input {
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 0 20px;
   border-color: var(--pole);
   background: var(--pole);
@@ -102,4 +106,43 @@ button.quiet:hover:enabled {
 
 .error {
   color: var(--danger);
+}
+
+input:hover:enabled {
+  border-color: var(--pole);
+}
+
+button {
+  transition:
+    background-color 120ms ease-out,
+    transform 120ms ease-out;
+}
+
+button:active:enabled {
+  transform: scale(0.97);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

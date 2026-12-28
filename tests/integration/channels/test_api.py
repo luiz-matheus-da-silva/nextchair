@@ -11,6 +11,7 @@ from test_booking_flow import CATALOG, HAIRCUT_FRIDAY_2PM, NOW, ZONE, ScriptedMo
 
 from fakes import FixedClock
 from nextchair.agent.graph.serialization import state_serializer
+from nextchair.agent.schemas.understanding import Intent, Understanding
 from nextchair.bootstrap import build_api
 from nextchair.data.repositories.catalog import SqlCatalogWriter
 
@@ -122,3 +123,40 @@ def test_refused_input_is_not_echoed(web: Web) -> None:
 
     assert reply.headers["content-type"] == "application/problem+json"
     assert "do-not-repeat" not in reply.text
+
+
+@pytest.mark.parametrize("greeting", ["Olá", "oi!", "Bom dia", "hello", "help", "what can you do?"])
+def test_a_greeting_gets_the_first_steps_without_a_model(web: Web, greeting: str) -> None:
+    """FR-57. The scripted model has no replies, so any call to it would fail."""
+    browser = web.browser()
+    browser.post("/account", json={"name": "Ana"})
+
+    reply = browser.post("/chat/messages", json={"text": greeting}).json()["reply"]
+
+    assert reply.startswith("Hello! I can help you")
+
+
+def test_a_greeting_does_not_answer_a_waiting_question(web: Web) -> None:
+    browser = web.browser()
+    browser.post("/account", json={"name": "Ana"})
+    web.model.replies.append(HAIRCUT_FRIDAY_2PM)
+    browser.post("/chat/messages", json={"text": "haircut tomorrow at 2pm"})
+
+    browser.post("/chat/messages", json={"text": "hello"})
+
+    assert browser.get("/appointments").json() == []
+    assert "Booked" in browser.post("/chat/messages", json={"text": "yes"}).json()["reply"]
+
+
+@pytest.mark.parametrize("answer", ["i dont know", "I don't know", "the first one", "any"])
+def test_no_preference_gets_the_next_free_times(web: Web, answer: str) -> None:
+    """FR-58. Only the first message needs the model."""
+    browser = web.browser()
+    browser.post("/account", json={"name": "Ana"})
+    web.model.replies.append(Understanding(intent=Intent.BOOK, service="Haircut"))
+    browser.post("/chat/messages", json={"text": "only haircut"})
+
+    reply = browser.post("/chat/messages", json={"text": answer}).json()["reply"]
+
+    assert reply.startswith("The next free times are:")
+    assert "1. " in reply and "Which one?" in reply

@@ -9,7 +9,7 @@ from langgraph.runtime import Runtime
 
 from nextchair.agent.graph.state import ConversationState, Session
 from nextchair.agent.nodes.context import Shop
-from nextchair.agent.replies import ASK_NAME, IN_THE_PAST, Replies
+from nextchair.agent.replies import ASK_NAME, IN_THE_PAST, NEXT_FREE, Replies
 from nextchair.agent.schemas.booking import Action, Draft, Proposal
 from nextchair.domain.rules.availability import TIME_OF_DAY, TimeWindow, shop_today
 from nextchair.domain.value_objects.ids import CustomerId
@@ -23,7 +23,10 @@ class FindSlots:
     def __call__(self, state: ConversationState, runtime: Runtime[Session]) -> dict[str, Any]:
         customer_id = runtime.context.customer_id
         draft = state.get("draft")
-        assert draft and draft.service_id and draft.day, "the earlier nodes guarantee these"
+        assert draft and draft.service_id, "the earlier nodes guarantee these"
+        anytime = state["request"].bare == "any_time" and draft.day is None
+        # With no preference, searching from today gives the earliest free times (FR-58).
+        day = draft.day or shop_today(self._shop.clock.now(), self._shop.zone)
         window = None
         if draft.at:
             window = TimeWindow(draft.at, draft.at.replace(second=59, microsecond=999999))
@@ -32,7 +35,7 @@ class FindSlots:
         result = self._shop.availability.search(
             customer_id,
             draft.service_id,
-            draft.day,
+            day,
             professional_id=draft.professional_id,
             window=window,
             moving=draft.appointment_id,
@@ -49,9 +52,12 @@ class FindSlots:
             return {"proposal": proposal, "ready": True}
 
         replies = self._shop.replies()
-        intro = (
-            "These times are free:" if result.exact else self._why_not(customer_id, replies, draft)
-        )
+        if anytime:
+            intro = NEXT_FREE
+        elif result.exact:
+            intro = "These times are free:"
+        else:
+            intro = self._why_not(customer_id, replies, draft)
         text = replies.offers(result.offers, intro)
         return {"offered": result.offers, "ready": False, "messages": [AIMessage(text)]}
 

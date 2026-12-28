@@ -15,11 +15,15 @@ def after_understand(state: ConversationState) -> str:
 
     changing = bool(state.get("change"))
 
+    if request.bare == "any_time":
+        return "collect_details"
     if request.bare:
         if changing:
             return "confirm_profile"
         if pending:
             return "confirm"
+        if request.bare == "greeting":
+            return END  # already welcomed
         return "repeat" if request.bare == "clarify" else "fallback"
     # Nothing understood: repeat what is waiting for an answer, or say so (FR-55).
     if request.intent is Intent.OTHER and not (request.customer_name or request.choice):

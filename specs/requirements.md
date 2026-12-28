@@ -71,6 +71,8 @@ One shop, several professionals, one time zone. Customers talk to the assistant 
 | FR-51 | S | HTTP API and a minimal web chat. |
 | FR-52 | M | Seed command for services, professionals and working hours. |
 | FR-54 | C | Demo command that loads sample customers, profiles and appointments through the same validation as the application. |
+| FR-57 | S | A greeting or a request for help gets a welcome that lists what the assistant can do, without a model call. The web chat offers these as buttons. |
+| FR-58 | M | A customer who has no preference for the day or time ("I don't know", "any") is offered the next free times. |
 | FR-55 | M | When stored data or the message is not enough to answer, say so and offer what is available. Never guess. |
 | FR-53 | C | Owner view of the day's agenda. |
 

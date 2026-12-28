@@ -9,10 +9,11 @@ from zoneinfo import ZoneInfo
 from langchain_core.messages import AIMessage, SystemMessage
 
 from nextchair.agent.graph.state import ConversationState
-from nextchair.agent.phrases import CLARIFY, NO, YES, normalized
+from nextchair.agent.phrases import ANY_TIME, CLARIFY, GREETINGS, NO, YES, normalized
 from nextchair.agent.ports.model import ModelClient
 from nextchair.agent.profile_request import asks_for_the_usual, grounded, profile_change
 from nextchair.agent.prompts.understand import build_system_prompt
+from nextchair.agent.replies import WELCOME
 from nextchair.agent.schemas.understanding import CustomerRequest, Intent, Understanding
 from nextchair.domain.rules.availability import shop_today
 from nextchair.domain.rules.dates import DateKind, DateReference, resolve_date
@@ -39,6 +40,16 @@ class Understand:
         words = normalized(str(state["messages"][-1].content))
         if words in CLARIFY:
             return {"request": CustomerRequest(intent=Intent.OTHER, bare="clarify")}
+        if words in GREETINGS:
+            greeting = CustomerRequest(intent=Intent.OTHER, bare="greeting")
+            # A waiting confirmation asks its question again instead.
+            if state.get("change") or (state.get("ready") and state.get("proposal")):
+                return {"request": greeting}
+            return {"request": greeting, "messages": [AIMessage(WELCOME)]}
+        # Only while we are waiting for a day or time and have listed nothing.
+        waiting = state.get("draft") and not (state.get("offered") or state.get("ready"))
+        if words in ANY_TIME and waiting and not state.get("change"):
+            return {"request": CustomerRequest(intent=Intent.OTHER, bare="any_time")}
         if words in YES | NO:
             # A waiting confirmation reads these itself, so here nothing was asked.
             return {"request": CustomerRequest(intent=Intent.OTHER, bare="yes_no")}

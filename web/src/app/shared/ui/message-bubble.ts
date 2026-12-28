@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.mine]': 'mine()' },
   template: `
-    <span class="author">{{ mine() ? 'You' : 'NextChair' }}</span>
+    <span class="visually-hidden">{{ mine() ? 'You' : 'NextChair' }}: </span>
     <p>{{ text() }}</p>
   `,
   styles: `
@@ -14,21 +14,22 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: block;
       width: fit-content;
       max-width: 85%;
-      margin-bottom: 12px;
-      padding: 8px 12px;
+      margin-bottom: 8px;
+      padding: 10px 14px;
+      /* The corner on the speaker's side is square, like a tail. */
+      border-bottom-left-radius: 2px;
+      animation: arrive 180ms ease-out;
       border: 1px solid var(--line);
       border-radius: var(--radius-card);
       background: var(--surface);
     }
     :host(.mine) {
       margin-left: auto;
+      border-bottom-left-radius: var(--radius-card);
+      border-bottom-right-radius: 2px;
       border-color: var(--pole);
       background: var(--pole);
       color: #fff;
-    }
-    .author {
-      font-size: 0.875rem;
-      font-weight: 600;
     }
     p {
       margin: 0;

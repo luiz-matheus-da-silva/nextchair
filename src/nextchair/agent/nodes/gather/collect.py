@@ -9,6 +9,7 @@ from langgraph.runtime import Runtime
 from nextchair.agent.graph.state import ConversationState, Session
 from nextchair.agent.nodes.context import Shop
 from nextchair.agent.replies import (
+    ANY_HINT,
     ASK_DAY,
     ASK_NEW_TIME,
     DID_NOT_UNDERSTAND,
@@ -43,6 +44,8 @@ class CollectDetails:
             text = question
             if question == state.get("last_question"):
                 text = f"{DID_NOT_UNDERSTAND} {question} {EXAMPLES}"
+                if question in (ASK_DAY, ASK_NEW_TIME):
+                    text += f" {ANY_HINT}"
             return update | {
                 "draft": keep,
                 "last_question": question,
@@ -77,11 +80,13 @@ class CollectDetails:
         problem, draft = self._check_team(customer_id, catalog, replies, draft)
         if problem:
             return ask(problem, draft)
-        if draft.day is None:
+        anytime = request.bare == "any_time"
+        if draft.day is None and not anytime:
             reply = ask(ASK_NEW_TIME if draft.action is Action.RESCHEDULE else ASK_DAY, draft)
             return reply | {"messages": [*said, *reply["messages"]]}
         said_something = (
-            request.day
+            anytime
+            or request.day
             or request.at
             or request.time_of_day
             or request.professional_id

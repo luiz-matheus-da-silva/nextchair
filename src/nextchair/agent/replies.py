@@ -13,6 +13,14 @@ from nextchair.domain.value_objects.profile_change import Fact, ProfileChange
 from nextchair.domain.value_objects.schedule import Weekday
 from nextchair.services.ports.catalog import Catalog
 
+WELCOME = (
+    "Hello! I can help you:\n"
+    "- book, move or cancel an appointment\n"
+    "- see your appointments\n"
+    "- check services, prices, our team and opening hours\n"
+    "- remember your preferences\n"
+    "What would you like to do?"
+)
 ASK_DAY = "Which day would you like?"
 ASK_NEW_TIME = "When would you like to move it?"
 ASK_NAME = "I can book that. What is your name?"
@@ -41,7 +49,9 @@ NO_INFORMATION = (
 )
 DID_NOT_UNDERSTAND = "Sorry, I did not get that."
 SAID = "This is what I said:\n"
-EXAMPLES = 'For example, say "Friday", "tomorrow at 3pm" or "the first one".'
+EXAMPLES = 'For example, say "Friday" or "tomorrow at 3pm".'
+ANY_HINT = 'Say "any" to see the next free times.'
+NEXT_FREE = "The next free times are:"
 
 
 class Replies:

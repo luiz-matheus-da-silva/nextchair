@@ -25,7 +25,8 @@ describe('web chat', () => {
     await arriving;
 
     expect(harness.routeNativeElement?.textContent).toContain('Who is booking?');
-  });
+    // The first load of the icon library takes several seconds under the test runner.
+  }, 30_000);
 
   it('shows what was left waiting', async () => {
     const http = setUp();
@@ -64,5 +65,20 @@ describe('web chat', () => {
 
     chat.send('yes');
     expect(chat.asksYesOrNo()).toBe(false);
+  });
+
+  it('offers first steps at the start and after a welcome', () => {
+    const http = setUp(ChatStore);
+    const chat = TestBed.inject(ChatStore);
+    chat.start(null);
+    expect(chat.offersStarters()).toBe(true);
+
+    chat.send('haircut');
+    http.expectOne('/api/chat/messages').flush({ reply: 'Which day would you like?' });
+    expect(chat.offersStarters()).toBe(false);
+
+    chat.send('oi');
+    http.expectOne('/api/chat/messages').flush({ reply: 'Hello! I can help you: ...' });
+    expect(chat.offersStarters()).toBe(true);
   });
 });

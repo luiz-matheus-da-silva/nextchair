@@ -4,6 +4,21 @@ import { Message } from './message';
 
 export const GREETING =
   'Ask about services and opening hours, or book, move and cancel appointments.';
+/** How the server's welcome begins (FR-57). */
+const WELCOME_START = 'Hello! I can help you';
+
+/** First steps for someone who does not know what to type. Each is sent as a message. */
+export const STARTERS = [
+  { label: 'Book an appointment', icon: 'book', text: 'I want to book an appointment' },
+  {
+    label: 'Services and prices',
+    icon: 'prices',
+    text: 'What services do you offer and how much are they?',
+  },
+  { label: 'Opening hours', icon: 'hours', text: 'What are your opening hours?' },
+  { label: 'My appointments', icon: 'mine', text: 'What are my appointments?' },
+] as const;
+
 const UNREACHABLE = 'I could not be reached. Please try again in a moment.';
 
 /** The conversation on screen. Only this calls the API for chat. */
@@ -18,6 +33,13 @@ export class ChatStore {
   readonly asksYesOrNo = computed(() => {
     const last = this.list().at(-1);
     return last?.from === 'assistant' && last.text.trimEnd().endsWith('(yes/no)');
+  });
+
+  readonly offersStarters = computed(() => {
+    const last = this.list().at(-1);
+    return (
+      last?.from === 'assistant' && (last.text === GREETING || last.text.startsWith(WELCOME_START))
+    );
   });
 
   start(pending: string | null): void {

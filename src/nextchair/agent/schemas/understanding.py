@@ -145,7 +145,7 @@ class CustomerRequest:
     profile_view: bool = False
     profile_change: ProfileChange | None = None
     # Set by code, without a model, for a reply that only answers us.
-    bare: Literal["clarify", "yes_no"] | None = None
+    bare: Literal["clarify", "yes_no", "greeting", "any_time"] | None = None
 
     def __post_init__(self) -> None:
         # A checkpoint gives tuples back as lists.

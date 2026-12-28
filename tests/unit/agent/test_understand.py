@@ -35,7 +35,7 @@ class FakeClient:
 def run(reply: Understanding, *history: HumanMessage) -> tuple[dict[str, Any], FakeClient]:
     client = FakeClient(reply)
     node = Understand(client, lambda: CATALOG, FixedClock(THURSDAY_NIGHT), ZONE)
-    return node({"messages": list(history) or [HumanMessage("hi")]}), client
+    return node({"messages": list(history) or [HumanMessage("something")]}), client
 
 
 def test_names_and_dates_are_resolved_by_code() -> None:
@@ -86,4 +86,4 @@ def test_model_failure_is_not_hidden() -> None:
     )
 
     with pytest.raises(ModelUnavailable):
-        node({"messages": [HumanMessage("hi")]})
+        node({"messages": [HumanMessage("something")]})
