@@ -212,6 +212,13 @@ const TEXTS = {
     'Un thriller tenso, sin terror',
     'Um suspense tenso, sem terror',
   ],
+  editReview: ['Edit', 'Editar', 'Editar'],
+  cancel: ['Cancel', 'Cancelar', 'Cancelar'],
+  stars1: ['Awful', 'Pésima', 'Péssimo'],
+  stars2: ['Weak', 'Floja', 'Fraco'],
+  stars3: ['Fair', 'Regular', 'Regular'],
+  stars4: ['Good', 'Buena', 'Bom'],
+  stars5: ['Excellent', 'Excelente', 'Excelente'],
   movie: ['Movie', 'Película', 'Filme'],
   series: ['Series', 'Serie', 'Série'],
 } satisfies Record<string, Row>;

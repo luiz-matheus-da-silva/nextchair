@@ -198,4 +198,28 @@ describe('web app', () => {
     },
     SLOW,
   );
+
+  it(
+    'deletes a review at once and can put it back',
+    async () => {
+      const { http, harness } = await open('/titles/Q5');
+      const review = { stars: 4, text: 'tense', praised: [], criticised: [] };
+      const detail = { ...ORBIT, description: '', directors: [], cast: [], review };
+      (await vi.waitFor(() => http.expectOne('/api/titles/Q5'))).flush(detail);
+      http.expectOne('/api/titles/Q5/similar').flush([]);
+      await harness.fixture.whenStable();
+
+      const page = harness.routeNativeElement!;
+      // As many stars are filled as were given.
+      expect(page.querySelectorAll('.row-of-stars .filled').length).toBe(4);
+
+      page.querySelector<HTMLButtonElement>('.danger')!.click();
+      http.expectOne('/api/titles/Q5/review').flush(null);
+      TestBed.inject(Toasts).all()[0].action!.run();
+
+      const restored = http.expectOne('/api/titles/Q5/review');
+      expect(restored.request.body).toEqual({ stars: 4, text: 'tense' });
+    },
+    SLOW,
+  );
 });

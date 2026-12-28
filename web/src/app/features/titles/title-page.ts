@@ -14,27 +14,20 @@ import {
   LucideBookmark,
   LucideBookmarkCheck,
   LucideCalendar,
-  LucideCheck,
   LucideClapperboard,
   LucideFilm,
-  LucideLock,
   LucidePenLine,
   LucideStar,
   LucideText,
-  LucideThumbsDown,
-  LucideThumbsUp,
-  LucideTrash2,
   LucideTv,
   LucideUsers,
 } from '@lucide/angular';
-import { Observable, map, tap } from 'rxjs';
+import { map, tap } from 'rxjs';
 import { Api, TitleDetail, TitleSummary } from '../../core/api';
 import { Bookmarks } from '../../core/bookmarks';
-import { Toasts } from '../../core/toasts';
 import { Poster, toneOf } from '../../shared/ui/poster';
 import { TitleRow } from '../../shared/ui/title-row';
-
-const STARS = [1, 2, 3, 4, 5];
+import { ReviewCard } from './review-card';
 
 /** One title, its watchlist button and the user's review (FR-33). */
 import { I18n } from '../../core/i18n';
@@ -43,22 +36,18 @@ import { I18n } from '../../core/i18n';
   selector: 'app-title-page',
   imports: [
     TitleRow,
+    ReviewCard,
     Poster,
     RouterLink,
     LucideArrowLeft,
     LucideBookmark,
     LucideBookmarkCheck,
     LucideCalendar,
-    LucideCheck,
     LucideClapperboard,
     LucideFilm,
-    LucideLock,
     LucidePenLine,
     LucideStar,
     LucideText,
-    LucideThumbsDown,
-    LucideThumbsUp,
-    LucideTrash2,
     LucideTv,
     LucideUsers,
   ],
@@ -115,7 +104,7 @@ import { I18n } from '../../core/i18n';
                 <svg lucideBookmark [size]="18"></svg> {{ t('addWatch') }}
               }
             </button>
-            <button type="button" class="quiet" (click)="toReview(review)">
+            <button type="button" class="quiet" (click)="review.focus()">
               <svg lucidePenLine [size]="18"></svg> {{ t('yourReview') }}
             </button>
           </div>
@@ -154,60 +143,7 @@ import { I18n } from '../../core/i18n';
           }
         </div>
 
-        <form #review (submit)="save($event, title)">
-          <h2><svg lucidePenLine [size]="20"></svg> {{ t('yourReview') }}</h2>
-          <fieldset>
-            <legend>{{ t('stars') }}</legend>
-            @for (n of allStars; track n) {
-              <label [class.filled]="n <= stars()">
-                <input
-                  type="radio"
-                  name="stars"
-                  class="visually-hidden"
-                  [value]="n"
-                  [checked]="stars() === n"
-                  (change)="stars.set(n)"
-                />
-                <svg lucideStar [size]="28"></svg>
-                <span class="visually-hidden">{{ t('ofFive', { n }) }}</span>
-              </label>
-            }
-          </fieldset>
-          <label for="review">{{ t('thoughts') }}</label>
-          <textarea
-            id="review"
-            rows="4"
-            maxlength="1000"
-            [value]="text()"
-            (input)="write($event)"
-            aria-describedby="review-note"
-          ></textarea>
-          <p class="hint" id="review-note"><svg lucideLock [size]="14"></svg> {{ t('private') }}</p>
-          <div class="actions">
-            <button type="submit" [disabled]="busy() || !stars()">
-              <svg lucideCheck [size]="18"></svg> {{ t('saveReview') }}
-            </button>
-            @if (title.review) {
-              <button type="button" class="quiet" [disabled]="busy()" (click)="remove(title)">
-                <svg lucideTrash2 [size]="18"></svg> {{ t('deleteReview') }}
-              </button>
-            }
-          </div>
-          @if (title.review; as mine) {
-            @if (mine.praised.length) {
-              <p class="read">
-                <svg lucideThumbsUp [size]="18"></svg>
-                <strong>{{ t('praised') }}</strong> {{ mine.praised.join(', ') }}
-              </p>
-            }
-            @if (mine.criticised.length) {
-              <p class="read">
-                <svg lucideThumbsDown [size]="18"></svg>
-                <strong>{{ t('criticised') }}</strong> {{ mine.criticised.join(', ') }}
-              </p>
-            }
-          }
-        </form>
+        <app-review-card #review [title]="title" (changed)="apply($event)" />
       </div>
       @if (similar().length) {
         <app-title-row [heading]="t('moreLike')" [items]="similar()" />
@@ -409,68 +345,6 @@ import { I18n } from '../../core/i18n';
       color: var(--accent);
       font-weight: 700;
     }
-    form {
-      scroll-margin-top: calc(var(--bar) + 16px);
-      padding: 24px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-card);
-      background: var(--surface);
-    }
-    fieldset {
-      display: flex;
-      margin: 0 0 12px;
-      padding: 0;
-      border: 0;
-    }
-    legend {
-      padding: 0;
-      font-weight: 600;
-    }
-    fieldset label {
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      margin: 0;
-      border-radius: var(--radius-control);
-      color: var(--line-strong);
-      cursor: pointer;
-      transition: transform 120ms ease-out;
-    }
-    fieldset label:hover {
-      color: var(--accent-hover);
-      transform: scale(1.12);
-    }
-    /* The radio is hidden, so its focus ring is drawn on the star. */
-    fieldset label:focus-within {
-      outline: 2px solid var(--accent);
-    }
-    fieldset .filled {
-      color: var(--accent);
-    }
-    .filled svg {
-      fill: currentColor;
-    }
-    textarea {
-      width: 100%;
-      padding: 8px 12px;
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius-control);
-      background: var(--paper);
-      color: var(--ink);
-      font: inherit;
-      resize: vertical;
-    }
-    .hint svg {
-      vertical-align: -2px;
-    }
-    .read {
-      margin: 12px 0 0;
-    }
-    .read svg {
-      vertical-align: -3px;
-      color: var(--accent);
-    }
     @media (max-width: 900px) {
       .body {
         grid-template-columns: 1fr;
@@ -506,14 +380,10 @@ export class TitlePage {
   protected readonly t = this.i18n.t;
   protected readonly genreName = this.i18n.genre;
   private readonly api = inject(Api);
-  protected readonly allStars = STARS;
   protected readonly tone = (title: TitleDetail) => toneOf(title.genres);
   protected readonly title = signal<TitleDetail | null>(null);
-  protected readonly stars = signal(0);
-  protected readonly text = signal('');
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
-  private readonly toasts = inject(Toasts);
   private readonly bookmarks = inject(Bookmarks);
 
   protected readonly similar = signal<readonly TitleSummary[]>([]);
@@ -547,34 +417,14 @@ export class TitlePage {
     this.similar.set([]);
     this.failed.set(false);
     this.api.title(id).subscribe({
-      next: (title) => this.show(title),
+      next: (title) => this.title.set(title),
       error: () => this.failed.set(true),
     });
     this.api.similar(id).subscribe((similar) => this.similar.set(similar));
   }
 
-  protected toReview(form: HTMLElement): void {
-    form.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    form.querySelector('input')?.focus({ preventScroll: true });
-  }
-
-  protected write(event: Event): void {
-    this.text.set((event.target as HTMLTextAreaElement).value);
-  }
-
-  protected save(event: Event, title: TitleDetail): void {
-    event.preventDefault();
-    this.act(this.api.saveReview(title.id, this.stars(), this.text()), (saved) => {
-      this.show(saved);
-      this.toasts.show('success', this.t('reviewSaved'));
-    });
-  }
-
-  protected remove(title: TitleDetail): void {
-    this.act(this.api.deleteReview(title.id), () => {
-      this.show({ ...title, review: null, stars: null, verdict: null });
-      this.toasts.show('success', this.t('reviewDeleted'));
-    });
+  protected apply(title: TitleDetail): void {
+    this.title.set(title);
   }
 
   protected toggleWatchlist(title: TitleDetail): void {
@@ -587,27 +437,6 @@ export class TitlePage {
       },
       // The toast already said so.
       error: () => this.busy.set(false),
-    });
-  }
-
-  private show(title: TitleDetail): void {
-    this.title.set(title);
-    this.stars.set(title.review?.stars ?? 0);
-    this.text.set(title.review?.text ?? '');
-  }
-
-  private act<T>(request: Observable<T>, done: (value: T) => void): void {
-    this.busy.set(true);
-    request.subscribe({
-      next: (value) => {
-        done(value);
-        this.busy.set(false);
-      },
-      // What was typed stays in the form, to be sent again.
-      error: () => {
-        this.toasts.show('error', this.t('actionFailed'));
-        this.busy.set(false);
-      },
     });
   }
 }

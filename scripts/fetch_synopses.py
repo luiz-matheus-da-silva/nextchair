@@ -5,13 +5,15 @@ Run on its own to add them to the current catalogue; fetch_catalogue.py also cal
 
 import json
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 
 from fetch_catalogue import AGENT, batches, query, short
 
-LANGUAGES = ("en", "es", "pt")
+LANGUAGES = ("pt", "en", "es")
 # The most the API returns introductions for in one request.
 PAGES = 20
 # Enough for the premise without pushing the rest of the page away.
@@ -68,7 +70,13 @@ def introductions(names: list[str], language: str) -> dict[str, str]:
             with urllib.request.urlopen(request, timeout=60) as response:
                 result = json.load(response)["query"]
             break
-        except (OSError, ValueError, KeyError):
+        except urllib.error.HTTPError as error:
+            # Too many requests: wait as long as the server asks.
+            wait = int(error.headers.get("retry-after") or 10 * (attempt + 1))
+            print(f"{language}: HTTP {error.code}, waiting {wait}s", flush=True)
+            time.sleep(wait)
+        except (OSError, ValueError, KeyError) as error:
+            print(f"{language}: {type(error).__name__}, trying again", flush=True)
             time.sleep(10 * (attempt + 1))
     else:
         raise RuntimeError("Wikipedia did not answer")
@@ -88,30 +96,46 @@ def introductions(names: list[str], language: str) -> dict[str, str]:
     return found
 
 
-def add_synopses(titles: list[dict[str, object]]) -> None:
+def add_synopses(
+    titles: list[dict[str, object]], save: Callable[[], None] = lambda: None
+) -> None:
+    """Fills in what is missing, so that running it again carries on where it stopped."""
     by_id = {str(t["id"]): t for t in titles}
     for language in LANGUAGES:
-        urls = articles(list(by_id), language)
-        names = {i: urllib.parse.unquote(u.split("/wiki/", 1)[1]) for i, u in urls.items()}
-        ids = list(names)
+        wanted = [i for i, t in by_id.items() if language not in t.get("synopses", {})]  # type: ignore[operator]
+        urls = articles(wanted, language)
+        names = {
+            i: urllib.parse.unquote(u.split("/wiki/", 1)[1]).replace("_", " ")
+            for i, u in urls.items()
+        }
+        # The catalogue lists the best known first, and so is it filled.
+        ids = [i for i in wanted if i in names]
+        print(f"{language}: {len(ids)} articles to read", flush=True)
         for start in range(0, len(ids), PAGES):
             chunk = ids[start : start + PAGES]
-            texts = introductions([names[i].replace("_", " ") for i in chunk], language)
+            texts = introductions([names[i] for i in chunk], language)
             for ident in chunk:
-                if text := texts.get(names[ident].replace("_", " ")):
+                if text := texts.get(names[ident]):
                     synopses = by_id[ident].setdefault("synopses", {})
                     synopses[language] = {"text": text, "url": urls[ident]}  # type: ignore[index]
-            time.sleep(0.2)
-        count = sum(language in t.get("synopses", {}) for t in titles)  # type: ignore[operator]
-        print(f"{language}: {count} synopses")
+            if start % (PAGES * 10) == 0 or start + PAGES >= len(ids):
+                save()
+                print(f"{language}: {min(start + PAGES, len(ids))}/{len(ids)}", flush=True)
+            time.sleep(1)
 
 
 def main() -> None:
     target = Path(__file__).parents[1] / "seed" / "catalogue.json"
     titles = json.loads(target.read_text(encoding="utf-8"))
-    add_synopses(titles)
-    lines = ",\n".join(json.dumps(t, ensure_ascii=False) for t in titles)
-    target.write_text(f"[\n{lines}\n]\n", encoding="utf-8")
+
+    def save() -> None:
+        lines = ",\n".join(json.dumps(t, ensure_ascii=False) for t in titles)
+        # Written aside first, so that a reader never sees half a file.
+        partial = target.with_suffix(".tmp")
+        partial.write_text(f"[\n{lines}\n]\n", encoding="utf-8")
+        partial.replace(target)
+
+    add_synopses(titles, save)
 
 
 if __name__ == "__main__":
