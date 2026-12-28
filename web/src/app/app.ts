@@ -22,7 +22,7 @@ import { AccountStore } from './features/account/account.store';
             {{ copied() ? 'Copied' : 'Copy ID' }}
           </button>
           <button type="button" class="quiet" (click)="leave()">
-            <svg lucideLogOut [size]="18"></svg> Switch account
+            <svg lucideLogOut [size]="18"></svg> Switch
           </button>
         }
       </div>
