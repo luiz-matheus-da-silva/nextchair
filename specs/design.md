@@ -58,6 +58,29 @@ START -> read_shortcut --matched--> act
 Unwanted and avoided genres exclude a title, unless the user asks for that genre now.
 Popularity is the number of Wikipedia editions about the title.
 
+## 4.1 Recommended for you
+
+Content-based, computed by code on each request; nothing is stored.
+
+1. A review is worth `stars - 3` points (-2 to +2). Liked or disliked without stars is +1 or -1.
+2. Each genre, director or creator, actor and decade collects the points of the reviewed titles
+   that have it. A genre stated as liked adds 2.
+3. `rarity(genre) = log2(all titles / titles with the genre)`.
+4. `score = average over the candidate's genres of (points * rarity)
+   + 1.5 * director or creator points + 0.5 * points of each actor + 0.5 * decade points
+   + popularity (0 to 1)`.
+
+Rated titles, avoided genres and the other kind (when movies or series are preferred) are left
+out. A liked person adds 2, like a liked genre. The largest positive part is the reason
+shown (FR-62). The weights are starting values, to be tuned.
+
+In the chat, the same profile, limited to plus or minus 2.5 points, is added to the ranking of
+candidates, so reviews matter there too without outweighing what is asked for now.
+
+No TensorFlow: a trained recommender learns from the ratings of many users, and this application
+has almost none. A scored rule is explainable, testable and needs no training. It sits behind a
+port, so a trained model can replace it if the data ever exists.
+
 ## 5. Memory
 
 | Memory | Storage | Key |
@@ -75,6 +98,8 @@ The model sees the recent turns and a short summary of the taste, as data.
 - `person(id, name)`, `title_person(title_id, person_id, role)`
 - `rating(user_id, title_id, verdict, updated_at)`: liked, disliked or seen
 - `watchlist(user_id, title_id, added_at)`
+- `rating` also has `stars` (1 to 5, empty for feedback given without stars), `review`, `praised`
+  and `criticised`
 - `taste(user_id, kind_preference, note, version, updated_at)`
 - `taste_genre(user_id, genre, liked)`, `taste_person(user_id, person_id)`
 
@@ -90,6 +115,11 @@ Erasing a user's memory deletes their rows and their conversations.
 | POST | `/chat/messages` | Send a message; returns the reply and its options |
 | GET | `/watchlist` | The user's watchlist |
 | GET | `/health` | Liveness |
+| GET | `/titles` | Search and filter, cursor paging |
+| GET | `/titles/{id}` | Details and the user's review |
+| PUT, DELETE | `/titles/{id}/review` | Save or remove a review |
+| PUT, DELETE | `/titles/{id}/watchlist` | Add or remove |
+| GET | `/recommendations` | "For you" |
 
 Errors use RFC 9457. The account ID is kept in an `HttpOnly`, `SameSite=Strict` cookie. Whoever
 knows an ID can use the account, so IDs are random and never listed, and the API listens on this

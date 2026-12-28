@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException
 
 from nextwatch.agent.conversation import Reply
 from nextwatch.agent.replies import STARTERS, WELCOME
+from nextwatch.agent.reviews import Reviews
 from nextwatch.channels.api.account import COOKIE, current_user, remember
 from nextwatch.channels.api.schemas import (
     Account,
@@ -23,6 +24,7 @@ from nextwatch.channels.api.schemas import (
     NewAccount,
     WatchlistItem,
 )
+from nextwatch.channels.api.titles import title_routes
 from nextwatch.domain.value_objects.ids import UserId
 from nextwatch.services.use_cases.library import Library
 from nextwatch.services.use_cases.memory import Memory
@@ -44,6 +46,7 @@ class Services:
     chat: Chatbot
     library: Library
     memory: Memory
+    reviews: Reviews
 
 
 CurrentUser = Annotated[UserId, Depends(current_user)]
@@ -89,6 +92,14 @@ def create_app(services: Services) -> FastAPI:
             raise HTTPException(404, "There is no account with that ID.")
         last = services.chat.pending(user_id, THREAD_ID)
         return Account(id=user_id, name=name, last=_answer(last or GREETING))
+
+    def member(user_id: CurrentUser) -> UserId:
+        account(user_id)  # an ID that was never registered is no account
+        return user_id
+
+    app.include_router(
+        title_routes(services.library, services.memory, services.reviews, member, turns)
+    )
 
     @app.get("/health")
     def health() -> dict[str, str]:

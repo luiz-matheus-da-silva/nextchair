@@ -6,8 +6,8 @@ from nextwatch.agent.schemas.turn import Command, Option, Request
 from nextwatch.agent.schemas.understanding import Intent
 from nextwatch.domain.entities.taste import TasteChange
 from nextwatch.domain.entities.title import Kind
+from nextwatch.domain.value_objects.verdict import Verdict
 from nextwatch.domain.value_objects.wishes import Wishes
-from nextwatch.services.ports.memory import Verdict
 
 STATE_TYPES = (Command, Option, Request, Intent, TasteChange, Kind, Wishes, Verdict)
 

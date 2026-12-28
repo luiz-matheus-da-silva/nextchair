@@ -10,11 +10,12 @@ from nextwatch.agent.prompts.understand import build_understand_prompt
 from nextwatch.agent.replies import label
 from nextwatch.agent.schemas.turn import Request
 from nextwatch.agent.schemas.understanding import Intent, Understanding
+from nextwatch.domain.entities.review import verdict_for
 from nextwatch.domain.entities.taste import TasteChange
 from nextwatch.domain.entities.title import Kind
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
+from nextwatch.domain.value_objects.verdict import Verdict
 from nextwatch.domain.value_objects.wishes import Wishes
-from nextwatch.services.ports.memory import Verdict
 
 # Enough to follow "and something older?" without sending the whole history.
 RECENT_MESSAGES = 6
@@ -64,7 +65,11 @@ class Understand:
             title_id=title_id,
             matches=matches,
             unknown_title=unknown,
-            verdict=Verdict(said.verdict) if said.verdict else None,
+            verdict=verdict_for(said.stars)
+            if said.stars
+            else (Verdict(said.verdict) if said.verdict else None),
+            stars=said.stars,
+            review=said.review,
             watchlist=said.watchlist,
             change=change,
         )

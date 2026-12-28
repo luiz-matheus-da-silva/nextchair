@@ -9,8 +9,8 @@ from nextwatch.agent.schemas.turn import Command, Option, Request
 from nextwatch.agent.schemas.understanding import Intent
 from nextwatch.domain.entities.title import Kind
 from nextwatch.domain.value_objects.ids import TitleId
+from nextwatch.domain.value_objects.verdict import Verdict
 from nextwatch.domain.value_objects.wishes import Wishes
-from nextwatch.services.ports.memory import Verdict
 
 VERDICTS = {
     Command.LIKED: Verdict.LIKED,
@@ -43,7 +43,13 @@ class ReadShortcut:
         command, value = option.command, option.value
         title_id = TitleId(value) if value and command is not Command.GENRE else None
         if command in VERDICTS:
-            return Request(intent=Intent.RATE, title_id=title_id, verdict=VERDICTS[command])
+            return Request(
+                intent=Intent.RATE,
+                title_id=title_id,
+                verdict=VERDICTS[command],
+                stars=option.stars,
+                review=option.review,
+            )
         if command in WATCHLIST:
             return Request(intent=Intent.WATCHLIST, title_id=title_id, watchlist=WATCHLIST[command])
         intent, wishes = Intent.RECOMMEND, Wishes()

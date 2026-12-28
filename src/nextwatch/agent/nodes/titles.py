@@ -18,8 +18,9 @@ from nextwatch.agent.replies import (
 )
 from nextwatch.agent.schemas.turn import Command, Option, Request
 from nextwatch.agent.schemas.understanding import Intent
+from nextwatch.domain.entities.title import Title
 from nextwatch.domain.value_objects.ids import TitleId, UserId
-from nextwatch.services.ports.memory import Verdict
+from nextwatch.domain.value_objects.verdict import Verdict
 
 ASKED = {
     Verdict.LIKED: Command.LIKED,
@@ -57,8 +58,11 @@ class Titles:
             return self._which(request, listed) if listed else _say(WHICH_TITLE)
 
         if request.intent is Intent.RATE and request.verdict:
-            self._app.memory.rate(user_id, title.id, request.verdict)
-            text = f"Recorded: {RECORDED[request.verdict]} {label(title)}."
+            if request.stars:
+                text = self._review(user_id, title, request.stars, request.review)
+            else:
+                self._app.memory.rate(user_id, title.id, request.verdict)
+                text = f"Recorded: {RECORDED[request.verdict]} {label(title)}."
             similar = Option("More like this", Command.SIMILAR, title.id)
             return _say(text, (similar, *STARTERS), focus=title.id)
         if request.intent is Intent.WATCHLIST:
@@ -71,6 +75,18 @@ class Titles:
             return _say(text, focus=title.id)
         listed_already = title.id in self._app.memory.watchlist(user_id)
         return _say(details(title), title_options(title, listed=listed_already), focus=title.id)
+
+    def _review(self, user_id: UserId, title: Title, stars: int, text: str | None) -> str:
+        previous = self._app.memory.reviews(user_id).get(title.id)
+        # "4 stars" alone changes the stars and keeps what was written before.
+        written = text or (previous.text if previous else "")
+        review = self._app.reviews.save(user_id, title.id, stars, written)
+        lines = [f"Reviewed {label(title)}: {stars} of 5 stars."]
+        if review.praised:
+            lines.append(f"You praised: {', '.join(review.praised)}.")
+        if review.criticised:
+            lines.append(f"You criticised: {', '.join(review.criticised)}.")
+        return "\n".join(lines)
 
     def _watchlist(self, user_id: UserId) -> dict[str, Any]:
         ids = self._app.memory.watchlist(user_id)
@@ -93,4 +109,10 @@ class Titles:
         elif request.intent is Intent.RECOMMEND:
             command = Command.SIMILAR
         titles = [t for i in ids if (t := self._app.library.get(i))]
-        return _say(WHICH_TITLE, tuple(Option(label(t), command, t.id) for t in titles))
+        return _say(
+            WHICH_TITLE,
+            tuple(
+                Option(label(t), command, t.id, stars=request.stars, review=request.review)
+                for t in titles
+            ),
+        )

@@ -5,7 +5,7 @@ import { Message } from './message';
 const UNREACHABLE = 'I could not be reached. Please try again in a moment.';
 
 /** The conversation on screen. Only this calls the API for chat. */
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class ChatStore {
   private readonly api = inject(Api);
   private readonly list = signal<readonly Message[]>([]);
@@ -16,7 +16,14 @@ export class ChatStore {
   readonly options = this.offered.asReadonly();
   readonly busy = this.waiting.asReadonly();
 
-  start(last: Answer | null): void {
+  private owner: string | null = null;
+
+  /** Keeps what is on screen when the same account comes back from another page. */
+  start(account: string, last: Answer | null): void {
+    if (this.owner === account) {
+      return;
+    }
+    this.owner = account;
     this.list.set(last ? [{ from: 'assistant', text: last.reply }] : []);
     this.offered.set(last?.options ?? []);
   }

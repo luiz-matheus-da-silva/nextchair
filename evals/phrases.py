@@ -27,4 +27,6 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("what do you know about me?", {"intent": "taste_show"}),
     ("delete all my data", {"intent": "erase"}),
     ("tanto faz", {"intent": "recommend"}),
+    ("4 stars for Alien, the tension was great", {"intent": "rate", "title": "Alien", "stars": 4}),
+    ("I'd give the third one 1 out of 5", {"intent": "rate", "reference": 3, "stars": 1}),
 ]

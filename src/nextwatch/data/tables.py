@@ -1,6 +1,7 @@
 """Table definitions used by the repositories. The migrations create them."""
 
 from sqlalchemy import Column, DateTime, Integer, MetaData, Table, Text, Uuid
+from sqlalchemy.dialects.postgresql import ARRAY
 
 metadata = MetaData()
 
@@ -45,6 +46,10 @@ rating = Table(
     Column("title_id", Text, primary_key=True),
     Column("verdict", Text, nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("stars", Integer),
+    Column("review", Text),
+    Column("praised", ARRAY(Text), nullable=False, server_default="{}"),
+    Column("criticised", ARRAY(Text), nullable=False, server_default="{}"),
 )
 watchlist = Table(
     "watchlist",

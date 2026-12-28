@@ -6,8 +6,8 @@ from enum import StrEnum
 from nextwatch.agent.schemas.understanding import Intent
 from nextwatch.domain.entities.taste import TasteChange
 from nextwatch.domain.value_objects.ids import TitleId
+from nextwatch.domain.value_objects.verdict import Verdict
 from nextwatch.domain.value_objects.wishes import Wishes
-from nextwatch.services.ports.memory import Verdict
 
 
 class Command(StrEnum):
@@ -38,6 +38,9 @@ class Option:
     command: Command
     # A title ID or a genre, depending on the command.
     value: str | None = None
+    # A review waiting to be told which of several titles it is about.
+    stars: int | None = None
+    review: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -49,6 +52,8 @@ class Request:
     matches: tuple[TitleId, ...] = ()
     unknown_title: str | None = None
     verdict: Verdict | None = None
+    stars: int | None = None
+    review: str | None = None
     watchlist: str | None = None
     change: TasteChange | None = None
     command: Command | None = None

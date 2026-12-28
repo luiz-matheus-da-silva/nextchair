@@ -1,5 +1,6 @@
 """Code retrieves the candidates, the model chooses among them, code checks the choice."""
 
+from collections import Counter
 from collections.abc import Sequence
 from typing import Any
 
@@ -25,11 +26,16 @@ from nextwatch.agent.schemas.turn import Command, Option, Request
 from nextwatch.agent.schemas.understanding import Intent
 from nextwatch.domain.entities.taste import Taste
 from nextwatch.domain.entities.title import Title
+from nextwatch.domain.rules.for_you import Opinion, affinity
 from nextwatch.domain.rules.ranking import Ranked, rank
+from nextwatch.domain.value_objects.ids import UserId
 from nextwatch.domain.value_objects.wishes import Wishes
 
 PICKS = 3
 MAX_REASON = 200
+# Enough to show the user's voice without sending every review.
+MAX_REVIEWS = 3
+MAX_QUOTED = 200
 
 
 class Recommend:
@@ -53,7 +59,13 @@ class Recommend:
                 "messages": [AIMessage(ASK_TASTE)],
             }
         shown = state.get("shown", ())
-        ranked = rank(self._app.library.titles(), wishes, taste, {*ratings, *shown})
+        titles = self._app.library.titles()
+        reviews = self._app.memory.reviews(user_id)
+        opinions = {
+            i: Opinion(v, reviews[i].stars if i in reviews else None) for i, v in ratings.items()
+        }
+        excluded = {*ratings, *shown}
+        ranked = rank(titles, wishes, taste, excluded, affinity(titles, opinions))
         if not ranked.titles:
             return {
                 "asking": "",
@@ -62,7 +74,7 @@ class Recommend:
                 "wishes": wishes,
                 "messages": [AIMessage(NOTHING_LEFT)],
             }
-        picks = self._choose(state, ranked.titles, taste, wishes)
+        picks = self._choose(user_id, state, ranked.titles, taste, wishes)
         listed = tuple(t.id for t, _ in picks)
         return {
             "asking": "",
@@ -91,15 +103,42 @@ class Recommend:
         bare = not (wishes.genres or wishes.people or wishes.like_title or wishes.mood)
         return bare and taste.is_empty and not ratings and not state.get("shown")
 
+    def _relevant_reviews(
+        self, user_id: UserId, candidates: Sequence[Title]
+    ) -> list[dict[str, object]]:
+        """The reviews of titles closest in genre to what is on offer (FR-36)."""
+        offered = Counter(genre for t in candidates for genre in t.genres)
+        reviewed = [
+            (sum(offered[g] for g in t.genres), t, review)
+            for title_id, review in self._app.memory.reviews(user_id).items()
+            if (t := self._app.library.get(title_id))
+        ]
+        reviewed.sort(key=lambda r: (-r[0], r[1].name))
+        return [
+            {
+                "title": t.name,
+                "stars": review.stars,
+                "praised": list(review.praised),
+                "criticised": list(review.criticised),
+                "text": review.text[:MAX_QUOTED],
+            }
+            for shared, t, review in reviewed[:MAX_REVIEWS]
+            if shared
+        ]
+
     def _choose(
         self,
+        user_id: UserId,
         state: ConversationState,
         candidates: Sequence[Title],
         taste: Taste,
         wishes: Wishes,
     ) -> list[tuple[Title, str]]:
         system = build_curate_prompt(
-            candidates, taste_summary(taste, self._app.library), wishes.mood
+            candidates,
+            taste_summary(taste, self._app.library),
+            wishes.mood,
+            self._relevant_reviews(user_id, candidates),
         )
         try:
             curation = self._app.model.generate(

@@ -53,3 +53,44 @@ def test_refuses_other_hosts_and_long_or_unknown_input(browser: TestClient) -> N
     reply = browser.post("/account", json={"name": "a", "secret": "do-not-repeat"})
     assert reply.headers["content-type"] == "application/problem+json"
     assert "do-not-repeat" not in reply.text
+
+
+def test_reviews_change_what_is_recommended(engine: Engine, browser: TestClient) -> None:
+    """AC-08: and the model is asked only to read the written text."""
+    browser.post("/account", json={"name": "Rita"})
+    assert browser.get("/recommendations").json()["personal"] is False
+
+    saved = browser.put("/titles/Q5/review", json={"stars": 5, "text": ""})
+    found = browser.get("/recommendations").json()
+
+    assert saved.json()["review"]["stars"] == 5
+    assert saved.json()["verdict"] == "liked"
+    assert found["personal"] and found["reviews"] == 1
+    assert found["items"][0]["name"] == "Orbit Returns"
+    assert found["items"][0]["reason"] == "Because you gave Orbit 5 stars"
+    assert browser.delete("/titles/Q5/review").status_code == 204
+    assert browser.get("/titles/Q5").json()["review"] is None
+
+
+def test_browsing_pages_through_the_catalogue(browser: TestClient) -> None:
+    browser.post("/account", json={"name": "Rita"})
+
+    first = browser.get("/titles", params={"limit": 3}).json()
+    second = browser.get("/titles", params={"limit": 3, "cursor": first["next_cursor"]}).json()
+    orbit = browser.get("/titles", params={"q": "orbit"}).json()
+    series = browser.get("/titles", params={"kind": "series"}).json()
+
+    assert first["total"] == 7
+    assert [t["name"] for t in first["items"]] == ["Orbit", "Big Laugh", "The Chase"]
+    assert not {t["id"] for t in first["items"]} & {t["id"] for t in second["items"]}
+    assert [t["name"] for t in orbit["items"]] == ["Orbit", "Orbit Returns"]
+    assert [t["name"] for t in series["items"]] == ["Night Case"]
+    assert "comedy" in browser.get("/titles/facets").json()["genres"]
+
+
+def test_the_catalogue_needs_an_account_and_checks_input(browser: TestClient) -> None:
+    assert browser.get("/titles").status_code == 401
+    browser.post("/account", json={"name": "Rita"})
+
+    assert browser.put("/titles/Q5/review", json={"stars": 6}).status_code == 422
+    assert browser.put("/titles/Q999/review", json={"stars": 3}).status_code == 404

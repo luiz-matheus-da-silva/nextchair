@@ -11,6 +11,8 @@ from nextwatch.domain.value_objects.wishes import Wishes
 MAX_CANDIDATES = 20
 # Above this, a title is about as well known as it gets.
 POPULARITY_SCALE = 150
+# One wanted genre is worth 3.
+MAX_AFFINITY = 2.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +27,7 @@ def rank(
     wishes: Wishes,
     taste: Taste,
     excluded: Collection[TitleId] = (),
+    affinity: Mapping[TitleId, float] | None = None,
 ) -> Ranked:
     by_id: Mapping[TitleId, Title] = {t.id: t for t in catalogue}
     reference = by_id.get(wishes.like_title) if wishes.like_title else None
@@ -42,9 +45,20 @@ def rank(
     for relaxed, attempt in attempts:
         fitting = [t for t in _fitting(catalogue, attempt, taste) if t.id not in excluded]
         if fitting:
-            fitting.sort(key=lambda t: (-score(t, attempt, taste, reference), t.name))
+            liked = affinity or {}
+            fitting.sort(
+                key=lambda t: (
+                    -score(t, attempt, taste, reference) - _bounded(liked.get(t.id, 0)),
+                    t.name,
+                )
+            )
             return Ranked(tuple(fitting[:MAX_CANDIDATES]), relaxed)
     return Ranked(())
+
+
+def _bounded(affinity: float) -> float:
+    """What past reviews say may reorder candidates, but not outweigh what is asked for now."""
+    return max(-MAX_AFFINITY, min(affinity, MAX_AFFINITY))
 
 
 def _fitting(catalogue: Iterable[Title], wishes: Wishes, taste: Taste) -> Iterable[Title]:

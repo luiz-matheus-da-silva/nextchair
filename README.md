@@ -14,6 +14,8 @@ This repository was NextChair, a booking assistant. That project is kept under t
 - Gives a short reason for each, and never recommends what you have seen or disliked
 - Keeps your lasting taste, ratings and watchlist, and shows or erases them when you ask
 - Offers shortcuts to tap, but a normal sentence always works
+- Takes reviews from 1 to 5 stars, lists every title, and suggests some "for you"
+  ([how it works](docs/reviews.md))
 
 ## How it works
 

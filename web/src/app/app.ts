@@ -1,11 +1,11 @@
 import { LucideCheck, LucideCopy, LucideLogOut } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccountStore } from './features/account/account.store';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, LucideCheck, LucideCopy, LucideLogOut],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LucideCheck, LucideCopy, LucideLogOut],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header>
@@ -26,6 +26,19 @@ import { AccountStore } from './features/account/account.store';
           </button>
         }
       </div>
+      @if (accounts.account()) {
+        <nav aria-label="Main">
+          <a
+            routerLink="/"
+            routerLinkActive="on"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: true }"
+            >Chat</a
+          >
+          <a routerLink="/titles" routerLinkActive="on" ariaCurrentWhenActive="page">All titles</a>
+          <a routerLink="/for-you" routerLinkActive="on" ariaCurrentWhenActive="page">For you</a>
+        </nav>
+      }
     </header>
     <main>
       <router-outlet />
@@ -40,7 +53,7 @@ import { AccountStore } from './features/account/account.store';
     header {
       border-bottom: 1px solid var(--line);
       background: var(--surface);
-      padding: 8px 16px;
+      padding: 8px 16px 0;
     }
     .bar {
       display: flex;
@@ -67,6 +80,28 @@ import { AccountStore } from './features/account/account.store';
       font-size: 1.25rem;
       font-weight: 700;
       color: var(--ink);
+    }
+    nav {
+      display: flex;
+      gap: 24px;
+      max-width: var(--column);
+      margin: 0 auto;
+    }
+    nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      border-bottom: 2px solid transparent;
+      color: var(--ink-muted);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    nav a:hover,
+    nav a.on {
+      color: var(--ink);
+    }
+    nav a.on {
+      border-bottom-color: var(--accent);
     }
     main {
       display: flex;

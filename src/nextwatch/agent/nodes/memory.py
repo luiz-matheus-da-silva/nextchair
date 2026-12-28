@@ -22,7 +22,7 @@ from nextwatch.agent.replies import (
 )
 from nextwatch.agent.schemas.turn import Command, Option
 from nextwatch.agent.schemas.understanding import Intent
-from nextwatch.services.ports.memory import Verdict
+from nextwatch.domain.value_objects.verdict import Verdict
 
 UNDO = Option("Undo", Command.UNDO)
 # Ratings listed when asked what is known, newest choices being few in number.
@@ -70,13 +70,14 @@ class ShowTaste:
         if summary := taste_summary(self._app.memory.taste(user_id), self._app.library):
             lines.append(summary)
         ratings = self._app.memory.ratings(user_id)
+        reviews = self._app.memory.reviews(user_id)
         for verdict, heading in (
             (Verdict.LIKED, "Liked"),
             (Verdict.DISLIKED, "Not for you"),
             (Verdict.SEEN, "Seen"),
         ):
             names = [
-                label(t)
+                label(t) + (f" {reviews[i].stars}★" if i in reviews else "")
                 for i, v in ratings.items()
                 if v is verdict and (t := self._app.library.get(i))
             ]

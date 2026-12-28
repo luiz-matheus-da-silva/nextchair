@@ -2,10 +2,11 @@
 
 from collections.abc import Mapping
 
+from nextwatch.domain.entities.review import Review
 from nextwatch.domain.entities.taste import Taste, TasteChange
 from nextwatch.domain.value_objects.ids import TitleId, UserId
+from nextwatch.domain.value_objects.verdict import Verdict
 from nextwatch.services.ports.clock import Clock
-from nextwatch.services.ports.memory import Verdict
 from nextwatch.services.ports.unit_of_work import UnitOfWorkFactory
 
 
@@ -48,6 +49,21 @@ class Memory:
             uow.memory.rate(user_id, title_id, verdict, self._clock.now())
             # What has been watched does not need to be on the list to watch.
             uow.memory.unwatch(user_id, title_id)
+            uow.commit()
+
+    def reviews(self, user_id: UserId) -> Mapping[TitleId, Review]:
+        with self._unit_of_work() as uow:
+            return uow.memory.reviews(user_id)
+
+    def save_review(self, user_id: UserId, review: Review) -> None:
+        with self._unit_of_work() as uow:
+            uow.memory.save_review(user_id, review, self._clock.now())
+            uow.memory.unwatch(user_id, review.title_id)
+            uow.commit()
+
+    def forget_title(self, user_id: UserId, title_id: TitleId) -> None:
+        with self._unit_of_work() as uow:
+            uow.memory.forget_title(user_id, title_id)
             uow.commit()
 
     def watchlist(self, user_id: UserId) -> tuple[TitleId, ...]:

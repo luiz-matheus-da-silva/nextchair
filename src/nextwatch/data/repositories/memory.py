@@ -14,10 +14,11 @@ from nextwatch.data.tables import (
     taste_person,
     watchlist,
 )
+from nextwatch.domain.entities.review import Review, verdict_for
 from nextwatch.domain.entities.taste import Taste
 from nextwatch.domain.entities.title import Kind
 from nextwatch.domain.value_objects.ids import PersonId, TitleId, UserId
-from nextwatch.services.ports.memory import Verdict
+from nextwatch.domain.value_objects.verdict import Verdict
 
 
 class SqlMemoryRepository:
@@ -85,6 +86,41 @@ class SqlMemoryRepository:
             .on_conflict_do_update(
                 index_elements=[rating.c.user_id, rating.c.title_id], set_=values
             )
+        )
+
+    def reviews(self, user_id: UserId) -> Mapping[TitleId, Review]:
+        query = select(rating).where(rating.c.user_id == user_id, rating.c.stars.is_not(None))
+        return {
+            TitleId(r.title_id): Review(
+                title_id=TitleId(r.title_id),
+                stars=r.stars,
+                text=r.review or "",
+                praised=tuple(r.praised),
+                criticised=tuple(r.criticised),
+            )
+            for r in self._connection.execute(query)
+        }
+
+    def save_review(self, user_id: UserId, review: Review, now: datetime) -> None:
+        values = {
+            "verdict": verdict_for(review.stars).value,
+            "stars": review.stars,
+            "review": review.text or None,
+            "praised": list(review.praised),
+            "criticised": list(review.criticised),
+            "updated_at": now,
+        }
+        self._connection.execute(
+            insert(rating)
+            .values(user_id=user_id, title_id=review.title_id, **values)
+            .on_conflict_do_update(
+                index_elements=[rating.c.user_id, rating.c.title_id], set_=values
+            )
+        )
+
+    def forget_title(self, user_id: UserId, title_id: TitleId) -> None:
+        self._connection.execute(
+            delete(rating).where(rating.c.user_id == user_id, rating.c.title_id == title_id)
         )
 
     def watchlist(self, user_id: UserId) -> tuple[TitleId, ...]:

@@ -34,6 +34,9 @@ class Understanding(BaseModel):
     # The number of an item in the list the assistant showed.
     reference: int | None = Field(default=None, ge=1, le=10)
     verdict: Literal["liked", "disliked", "seen"] | None = None
+    # A score the user gave, and what they wrote about the title (FR-33).
+    stars: int | None = Field(default=None, ge=1, le=5)
+    review: str | None = Field(default=None, max_length=1000)
     watchlist: Literal["add", "show", "remove"] | None = None
     mood: str | None = Field(default=None, max_length=200)
     # True for a taste that holds beyond today (FR-42).

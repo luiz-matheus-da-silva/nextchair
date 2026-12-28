@@ -67,6 +67,15 @@ def batches(items: list[str], size: int = 80) -> list[str]:
     ]
 
 
+def name_of(entity: str) -> str:
+    """The English name. A name spelled the same everywhere is filed under "mul" instead."""
+    return (
+        f' OPTIONAL {{ {entity} rdfs:label ?english. FILTER(LANG(?english)="en") }}'
+        f' OPTIONAL {{ {entity} rdfs:label ?any. FILTER(LANG(?any)="mul") }}'
+        " BIND(COALESCE(?english, ?any) AS ?name) FILTER(BOUND(?name))"
+    )
+
+
 def short(uri: str) -> str:
     return uri.rsplit("/", 1)[-1]
 
@@ -97,7 +106,7 @@ def fetch(kind: str) -> list[dict[str, object]]:
         for row in query(
             "SELECT ?item ?name ?about (MIN(YEAR(?date)) AS ?year)"
             f" WHERE {{ VALUES ?item {{ {values} }}"
-            ' ?item rdfs:label ?name. FILTER(LANG(?name)="en")'
+            f"{name_of('?item')}"
             ' OPTIONAL { ?item schema:description ?about. FILTER(LANG(?about)="en") }'
             " OPTIONAL { ?item wdt:P577|wdt:P580 ?date } } GROUP BY ?item ?name ?about"
         ):
@@ -122,7 +131,7 @@ def fetch(kind: str) -> list[dict[str, object]]:
         for role, prop, limit in (("director", maker, 2), ("actor", "P161", 5)):
             for row in query(
                 f"SELECT ?item ?person ?name WHERE {{ VALUES ?item {{ {values} }}"
-                f' ?item wdt:{prop} ?person. ?person rdfs:label ?name. FILTER(LANG(?name)="en") }}'
+                f" ?item wdt:{prop} ?person.{name_of('?person')} }}"
             ):
                 title = titles.get(short(row["item"]))
                 if title is None:

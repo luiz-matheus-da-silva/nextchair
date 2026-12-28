@@ -1,16 +1,11 @@
 from collections.abc import Mapping
 from datetime import datetime
-from enum import StrEnum
 from typing import Protocol
 
+from nextwatch.domain.entities.review import Review
 from nextwatch.domain.entities.taste import Taste
 from nextwatch.domain.value_objects.ids import TitleId, UserId
-
-
-class Verdict(StrEnum):
-    LIKED = "liked"
-    DISLIKED = "disliked"
-    SEEN = "seen"
+from nextwatch.domain.value_objects.verdict import Verdict
 
 
 class MemoryRepository(Protocol):
@@ -27,6 +22,16 @@ class MemoryRepository(Protocol):
     def ratings(self, user_id: UserId) -> Mapping[TitleId, Verdict]: ...
 
     def rate(self, user_id: UserId, title_id: TitleId, verdict: Verdict, now: datetime) -> None: ...
+
+    def reviews(self, user_id: UserId) -> Mapping[TitleId, Review]:
+        """The titles given stars."""
+        ...
+
+    def save_review(self, user_id: UserId, review: Review, now: datetime) -> None: ...
+
+    def forget_title(self, user_id: UserId, title_id: TitleId) -> None:
+        """Remove the review and the feedback for one title."""
+        ...
 
     def watchlist(self, user_id: UserId) -> tuple[TitleId, ...]: ...
 

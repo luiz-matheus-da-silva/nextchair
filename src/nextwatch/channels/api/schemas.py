@@ -39,3 +39,55 @@ class WatchlistItem(BaseModel):
     name: str
     year: int
     kind: str
+
+
+class NewReview(_Input):
+    stars: int = Field(ge=1, le=5)
+    text: str = Field(default="", max_length=1000)
+
+
+class ReviewOut(BaseModel):
+    stars: int
+    text: str
+    praised: list[str]
+    criticised: list[str]
+
+
+class TitleSummary(BaseModel):
+    id: str
+    name: str
+    year: int
+    kind: str
+    genres: list[str]
+    stars: int | None
+    verdict: str | None
+    in_watchlist: bool
+
+
+class TitleDetail(TitleSummary):
+    description: str
+    directors: list[str]
+    cast: list[str]
+    review: ReviewOut | None
+
+
+class TitlePage(BaseModel):
+    items: list[TitleSummary]
+    next_cursor: str | None
+    total: int
+
+
+class Facets(BaseModel):
+    genres: list[str]
+    decades: list[int]
+
+
+class Suggested(TitleSummary):
+    reason: str | None
+
+
+class Recommendations(BaseModel):
+    # False when nothing is known about the user and these are only popular titles.
+    personal: bool
+    reviews: int
+    items: list[Suggested]

@@ -16,7 +16,6 @@ import { iconFor } from './option-icon';
 @Component({
   selector: 'app-chat-page',
   imports: [MessageBubble, LucideDynamicIcon, LucideSend],
-  providers: [ChatStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="visually-hidden">Find something to watch</h1>
@@ -122,7 +121,8 @@ export class ChatPage {
   private readonly end = viewChild.required<ElementRef<HTMLElement>>('end');
 
   constructor() {
-    this.chat.start(inject(AccountStore).account()?.last ?? null);
+    const account = inject(AccountStore).account();
+    this.chat.start(account?.id ?? '', account?.last ?? null);
     // Keeps the newest message in view.
     afterRenderEffect(() => {
       this.chat.messages();

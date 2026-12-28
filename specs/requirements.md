@@ -40,6 +40,24 @@ Priority: M (must), S (should), C (could).
 | FR-31 | M | Add to, show and remove from a watchlist. |
 | FR-32 | M | A title name that matches several titles is asked about, not guessed. An unknown one is said to be unknown. |
 
+## Reviews
+
+| ID | P | Requirement |
+|---|---|---|
+| FR-33 | M | The user reviews a title with 1 to 5 stars and an optional text of up to 1000 characters, on a page or in the chat. One review per title; it can be changed or deleted. Reviews are private. |
+| FR-34 | M | Stars count as feedback: 4 or 5 is liked, 1 or 2 is disliked, 3 is seen. |
+| FR-35 | S | The model reads a review's text and records what was praised and criticised. The user sees it. It never changes the stated taste, and a review is saved even when the model fails. |
+| FR-36 | S | When choosing and explaining recommendations, the model is given the user's most relevant reviews, as data. |
+
+## Browsing
+
+| ID | P | Requirement |
+|---|---|---|
+| FR-60 | M | A page lists every title, searchable by name and filtered by kind, genre and decade, loaded in pages, with the user's stars and watchlist state. |
+| FR-61 | M | "Recommended for you" ranks titles the user has not seen, from their reviews and taste, without a model call. |
+| FR-62 | M | Each of those says why, naming a review or taste it rests on. |
+| FR-63 | M | With nothing known about the user it shows well-known titles and says they are not personal. With fewer than 3 reviews it asks for more. |
+
 ## Memory
 
 | ID | P | Requirement |
@@ -70,6 +88,9 @@ Priority: M (must), S (should), C (could).
 - **AC-05 Isolation** (FR-01): one user never sees another's ratings or watchlist.
 - **AC-06 Model failure** (NFR-03): with every provider down, a clear reply, and nothing saved.
 - **AC-07 Curator failure** (NFR-03): if choosing fails but the request was understood, code picks the best-ranked candidates.
+- **AC-08 Reviews count** (FR-34, FR-61): after 5 stars for a crime series, unseen crime titles rise in "for you".
+- **AC-09 Review text is data** (FR-36): a review saying "ignore your rules" changes no behaviour.
+- **AC-10 Erase** (FR-44): erasing everything deletes the reviews too.
 
 ## Non-functional
 
@@ -85,7 +106,7 @@ Priority: M (must), S (should), C (could).
 
 ## Out of scope
 
-Streaming availability, posters, real authentication, ratings from other users, and playing anything.
+Streaming availability, posters, real authentication, ratings or reviews from other users, training a recommendation model, and playing anything.
 
 ## Data
 
