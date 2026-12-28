@@ -135,3 +135,4 @@ slot extraction accuracy and writes without confirmation (target: zero). Results
 | How long is an offered slot held? | Not held; checked again on confirmation. |
 | How far to search for alternatives? | 14 days after the requested date. |
 | What is the "closest" alternative? | The smallest distance in time from the requested day and time. |
+| What do "Friday" and "next Friday" mean? | "Friday" is the first one from today, today included. "next Friday" is the first one after today. |

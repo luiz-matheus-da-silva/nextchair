@@ -6,6 +6,10 @@ from langchain_openrouter import ChatOpenRouter
 
 from nextchair.config import Settings
 
+# Extraction and replies are short. Without a cap, a provider may reserve the price of a very
+# long answer and refuse the request.
+MAX_OUTPUT_TOKENS = 500
+
 
 def build_chat_model(spec: str, settings: Settings) -> BaseChatModel:
     # Only the first colon separates: model names have their own, such as "qwen3.5:4b".
@@ -21,6 +25,7 @@ def build_chat_model(spec: str, settings: Settings) -> BaseChatModel:
             temperature=0,
             timeout=seconds * 1000,  # This library counts in milliseconds.
             max_retries=0,
+            max_tokens=MAX_OUTPUT_TOKENS,
         )
     if provider == "ollama" and name:
         return ChatOllama(
@@ -29,6 +34,7 @@ def build_chat_model(spec: str, settings: Settings) -> BaseChatModel:
             temperature=0,
             # Thinking adds seconds and extraction does not need it (NFR-05).
             reasoning=False,
+            num_predict=MAX_OUTPUT_TOKENS,
             client_kwargs={"timeout": seconds},
         )
     raise ValueError(f'unknown model "{spec}": use openrouter:<name> or ollama:<name>')

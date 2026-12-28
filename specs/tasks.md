@@ -15,7 +15,7 @@ Each milestone ends with something that runs.
 
 ## M2 Conversation
 - [x] T20 Model client with timeout, retry, fallback (NFR-03; AC-09)
-- [ ] T21 `understand` node and schemas (FR-10, FR-11, FR-13, FR-14)
+- [x] T21 `understand` node and schemas (FR-10, FR-11, FR-13, FR-14)
 - [ ] T22 Booking flow with confirmation (FR-02, FR-12, FR-15, FR-30; AC-02)
 - [ ] T23 Questions, list, reschedule, cancel (FR-20, FR-31..33; AC-08)
 - [ ] T24 Terminal client (FR-01, FR-50; AC-06)
