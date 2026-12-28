@@ -19,6 +19,7 @@ One shop, several professionals, one time zone. Customers talk to the assistant 
 | ID | P | Requirement |
 |---|---|---|
 | FR-01 | M | The session identifies the customer by a customer ID set outside the conversation. |
+| FR-56 | M | The web chat has accounts without passwords: a visitor creates one with a name, or returns with its ID. It identifies the customer and is not a login. |
 | FR-02 | M | A new customer is asked for a name before the first booking. |
 
 ### Conversation

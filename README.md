@@ -4,7 +4,7 @@
 
 A conversational booking assistant for barbershops and salons. It remembers each customer, so "Friday afternoon, the usual" is enough.
 
-**Status:** booking, questions, listing, rescheduling and cancelling work in the terminal chat, with both models. Conversations survive restarts. The customer profile is next.
+**Status:** booking, questions, listing, rescheduling and cancelling and the customer profile work in the terminal and in the web chat. Conversations survive restarts.
 
 ## What it will do
 
@@ -12,7 +12,7 @@ A conversational booking assistant for barbershops and salons. It remembers each
 - Offer free time slots computed from working hours and existing appointments
 - Remember each customer's usual service, professional and preferred times
 - Ask for an explicit "yes" before any change
-- Run in the terminal first, then in a web chat
+- Run in the terminal and in a web chat
 
 **Out of scope:** payments, WhatsApp or SMS, multiple shops, voice, staff payroll and real user authentication.
 
@@ -57,6 +57,18 @@ uv run nextchair chat --customer <customer ID>  # as a known one; demo prints th
 
 Appointments and the conversation are stored in the database, so `--customer` continues where you left off. An unfinished request expires after 30 minutes. Run `migrate` again after updating.
 
+### Web chat
+
+Requires Node.js 24. In one terminal run `uv run nextchair api`, and in another:
+
+```
+cd web
+npm ci
+npm start        # http://localhost:4200
+```
+
+There is no login: an account is a name and a random ID, used to keep each customer's preferences. Whoever has the ID can use the account, and the API listens on this computer only. It is an educational project, not ready to be put on the internet.
+
 The integration tests start their own PostgreSQL, so they need Docker running.
 
 ```
@@ -67,7 +79,7 @@ uv run mypy
 uv run pytest --cov
 ```
 
-## Planned structure
+## Structure
 
 ```
 src/nextchair/

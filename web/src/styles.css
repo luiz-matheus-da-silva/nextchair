@@ -35,3 +35,71 @@ body {
   outline: 2px solid var(--pole);
   outline-offset: 2px;
 }
+
+h1 {
+  font-size: 1.5625rem;
+  line-height: 2rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+input,
+button {
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  background: var(--surface);
+}
+
+button {
+  padding: 0 20px;
+  border-color: var(--pole);
+  background: var(--pole);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  background: var(--pole-dark);
+}
+
+button.quiet {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+button.quiet:hover:enabled {
+  background: var(--paper);
+}
+
+:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.error {
+  color: var(--danger);
+}

@@ -1,76 +1,80 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { MessageBubble } from '../../shared/ui/message-bubble';
-import { Message } from './message';
+import { AccountStore } from '../account/account.store';
+import { ChatStore } from './chat.store';
 
-/** The chat screen. Sending arrives with the API (FR-51). */
+/** The chat screen (FR-51). */
 @Component({
   selector: 'app-chat-page',
   imports: [MessageBubble],
+  providers: [ChatStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Book your chair</h1>
     <div role="log" aria-label="Conversation">
-      @for (message of messages(); track $index) {
+      @for (message of chat.messages(); track $index) {
         <app-message-bubble [text]="message.text" [mine]="message.from === 'customer'" />
       }
+      @if (chat.busy()) {
+        <p class="hint">NextChair is typing…</p>
+      }
+      @if (chat.asksYesOrNo()) {
+        <div class="row answers">
+          <button type="button" (click)="chat.send('yes')">Yes</button>
+          <button type="button" class="quiet" (click)="chat.send('no')">No</button>
+        </div>
+      }
     </div>
-    <form (submit)="$event.preventDefault()">
+    <form (submit)="send($event, box)">
       <label for="message">Message</label>
       <div class="row">
-        <input id="message" type="text" autocomplete="off" disabled />
-        <button type="submit" disabled>Send</button>
+        <input #box id="message" type="text" maxlength="500" autocomplete="off" />
+        <button type="submit" [disabled]="chat.busy()">Send</button>
       </div>
-      <p class="hint">Sending messages is not connected yet.</p>
     </form>
+    <div #end></div>
   `,
   styles: `
-    h1 {
-      font-size: 1.5625rem;
-      line-height: 2rem;
+    /* The composer stays in reach however long the conversation gets. */
+    form {
+      position: sticky;
+      bottom: 0;
+      padding: 12px 0 16px;
+      background: var(--paper);
     }
-    label {
-      display: block;
-      margin-bottom: 4px;
-      font-weight: 600;
+    .answers {
+      margin-bottom: 12px;
     }
-    .row {
-      display: flex;
-      gap: 8px;
-    }
-    input,
-    button {
-      min-height: 44px;
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius-control);
-      font: inherit;
-    }
-    input {
-      flex: 1;
-      min-width: 0;
-      padding: 0 12px;
-      background: var(--surface);
-    }
-    button {
-      padding: 0 20px;
-      border-color: var(--pole);
-      background: var(--pole);
-      color: #fff;
-      font-weight: 600;
-    }
-    :disabled {
-      opacity: 0.55;
-    }
-    .hint {
-      font-size: 0.875rem;
-      color: var(--ink-muted);
+    .answers button {
+      min-width: 96px;
     }
   `,
 })
 export class ChatPage {
-  protected readonly messages = signal<readonly Message[]>([
-    {
-      from: 'assistant',
-      text: 'Ask about services and opening hours, or book, move and cancel appointments.',
-    },
-  ]);
+  protected readonly chat = inject(ChatStore);
+  private readonly end = viewChild.required<ElementRef<HTMLElement>>('end');
+
+  constructor() {
+    this.chat.start(inject(AccountStore).account()?.pending ?? null);
+    // Keeps the newest message in view.
+    afterRenderEffect(() => {
+      this.chat.messages();
+      this.end().nativeElement.scrollIntoView?.({ block: 'end' });
+    });
+  }
+
+  protected send(event: Event, box: HTMLInputElement): void {
+    event.preventDefault();
+    if (!this.chat.busy() && box.value.trim()) {
+      this.chat.send(box.value);
+      box.value = '';
+    }
+  }
 }

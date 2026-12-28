@@ -24,6 +24,8 @@ def build_parser() -> argparse.ArgumentParser:
     chat = commands.add_parser("chat", help="talk to the assistant")
     # The identity is set here, never taken from what is typed in the chat (FR-01).
     chat.add_argument("--customer", type=UUID, help="customer ID; omit to be a new customer")
+    api = commands.add_parser("api", help="serve the web chat's API on this computer")
+    api.add_argument("--port", type=int, default=8000)
     return parser
 
 
@@ -33,6 +35,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     settings = Settings()
     if arguments.command == "chat":
         _chat(settings, arguments.customer)
+        return
+    if arguments.command == "api":
+        bootstrap.serve_api(settings, arguments.port)
         return
     if arguments.command == "migrate":
         bootstrap.upgrade_database(settings)

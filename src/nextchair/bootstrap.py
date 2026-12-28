@@ -4,6 +4,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from zoneinfo import ZoneInfo
 
+import uvicorn
+from fastapi import FastAPI
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from sqlalchemy import Engine, create_engine
 
@@ -26,6 +28,7 @@ from nextchair.agent.nodes.understand import Understand
 from nextchair.agent.nodes.write.commit import CommitBooking, CommitCancel, CommitReschedule
 from nextchair.agent.nodes.write.confirm import Confirm
 from nextchair.agent.ports.model import ModelClient
+from nextchair.channels.api.app import Services, create_app
 from nextchair.channels.cli.demo import DemoLoader
 from nextchair.config import Settings
 from nextchair.data import migrate
@@ -100,6 +103,38 @@ def open_conversation(settings: Settings) -> Iterator[Conversation]:
         yield build_conversation(
             create_engine(url), settings.shop_timezone, model, SystemClock(), checkpointer
         )
+
+
+def build_api(
+    engine: Engine,
+    zone: ZoneInfo,
+    model: ModelClient,
+    clock: Clock,
+    checkpointer: BaseCheckpointSaver[str],
+) -> FastAPI:
+    def unit_of_work() -> SqlUnitOfWork:
+        return SqlUnitOfWork(engine, zone)
+
+    return create_app(
+        Services(
+            chat=build_conversation(engine, zone, model, clock, checkpointer),
+            customers=Customers(unit_of_work, clock),
+            profiles=Profiles(unit_of_work, clock),
+            upcoming=ListUpcomingAppointments(unit_of_work, clock),
+            availability=Availability(unit_of_work, clock, zone),
+        )
+    )
+
+
+def serve_api(settings: Settings, port: int) -> None:
+    url = settings.database_url.get_secret_value()
+    model = model_client(settings)
+    with open_checkpointer(url, state_serializer()) as checkpointer:
+        app = build_api(
+            create_engine(url), settings.shop_timezone, model, SystemClock(), checkpointer
+        )
+        # This computer only: accounts have no password.
+        uvicorn.run(app, host="127.0.0.1", port=port)
 
 
 def build_demo_loader(engine: Engine, zone: ZoneInfo, clock: Clock) -> DemoLoader:

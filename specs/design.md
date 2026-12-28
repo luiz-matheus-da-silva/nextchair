@@ -116,13 +116,17 @@ The limit of 3 future appointments (FR-36) is checked in the booking transaction
 
 ## 6. Identity limitation
 
-v1 has no authentication. The CLI takes `--customer`; the web chat issues a random signed session
-cookie per visitor. A real deployment would need verified identity (for example, a one-time code).
+v1 has no authentication (FR-56): this is an educational project. The CLI takes `--customer`; the web
+chat keeps the random account ID in an `HttpOnly`, `SameSite=Strict` cookie. Whoever knows an ID can
+use the account, so IDs are random, never listed, and the API listens on this computer only. A real
+deployment would need verified identity (for example, a one-time code).
 
 ## 7. HTTP API
 
 | Method | Path | Purpose |
 |---|---|---|
+| POST | `/account` | Create an account with a name |
+| PUT, GET, DELETE | `/session` | Use an account by its ID, read it, leave it |
 | POST | `/chat/messages` | Send a message or a confirmation, receive the reply |
 | GET | `/appointments` | Upcoming appointments of the session's customer |
 | GET | `/health` | Liveness and database check |

@@ -35,6 +35,6 @@ Each milestone ends with something that runs.
 
 - [ ] T40 Evaluation suite and published results (section 6, NFR-05, NFR-06)
 - [ ] T41 Structured logs (NFR-02, NFR-07)
-- [ ] T42 API and web chat (FR-51)
+- [x] T42 API and web chat (FR-51, FR-56)
 - [ ] T43 README with demo GIF, diagram and decisions
 - [ ] T44 Owner agenda view, optional (FR-53)

@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "fastapi>=0.120",
     "langchain-core>=1.9.7",
     "langchain-google-genai>=4.6.1",
     "langchain-ollama>=1.2.0",
@@ -18,6 +19,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "sqlalchemy>=2.1.10",
     "tzdata>=2026.6",
+    "uvicorn>=0.38",
 ]
 
 [project.scripts]
@@ -55,6 +57,7 @@ fail_under = 85
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",

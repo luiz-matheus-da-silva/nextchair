@@ -8,3 +8,6 @@ npm start        # http://localhost:4200
 npm test
 npm run build
 ```
+
+Start the API first, from the project folder: `uv run nextchair api`. The development server forwards
+`/api` to it.
