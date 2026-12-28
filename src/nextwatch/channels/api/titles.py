@@ -22,13 +22,14 @@ from nextwatch.channels.api.schemas import (
     ReviewOut,
     ReviewPage,
     Row,
+    ServiceOut,
     Suggested,
     TitleDetail,
     TitlePage,
     TitleSummary,
 )
 from nextwatch.domain.entities.title import Kind, Role, Title
-from nextwatch.domain.rules.browse import Filters
+from nextwatch.domain.rules.browse import Filters, Sort
 from nextwatch.domain.rules.for_you import Suggestion
 from nextwatch.domain.rules.names import plain
 from nextwatch.domain.value_objects.ids import TitleId, UserId
@@ -163,10 +164,23 @@ def title_routes(
         kind: Kind | None = None,
         genre: Annotated[str | None, Query(max_length=40)] = None,
         decade: Annotated[int | None, Query(ge=1880, le=2100)] = None,
+        service: Annotated[str | None, Query(max_length=40)] = None,
+        language: Annotated[str | None, Query(pattern="^[a-z]{2}$")] = None,
+        min_score: Annotated[int | None, Query(ge=1, le=9)] = None,
+        sort: Sort = Sort.POPULAR,
         cursor: Annotated[str | None, Query(max_length=20)] = None,
         limit: Annotated[int, Query(ge=1, le=48)] = 24,
     ) -> TitlePage:
-        filters = Filters(query=plain(q), kind=kind, genre=genre, decade=decade)
+        filters = Filters(
+            query=plain(q),
+            kind=kind,
+            genre=genre,
+            decade=decade,
+            service=service,
+            language=language,
+            min_score=min_score,
+            sort=sort,
+        )
         page = pages.search(filters, cursor, limit)
         own = mine(user_id)
         return TitlePage(
@@ -180,7 +194,9 @@ def title_routes(
     def facets(user_id: Member) -> Facets:
         return Facets(
             genres=list(library.genres()),
-            decades=list(pages.decades()),
+            decades=list(pages.decades),
+            services=[ServiceOut(key=k, name=n) for k, n in pages.services],
+            languages=list(pages.languages),
             posters=any(t.poster for t in library.titles()),
         )
 

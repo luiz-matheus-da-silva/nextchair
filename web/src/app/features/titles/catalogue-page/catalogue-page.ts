@@ -9,15 +9,19 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, debounce, of, switchMap, tap, timer } from 'rxjs';
 import {
+  LucideArrowUpDown,
   LucideCalendar,
   LucideChevronDown,
   LucideFilm,
+  LucideLanguages,
   LucideLayoutGrid,
   LucideLoaderCircle,
+  LucideMonitorPlay,
   LucideSearch,
   LucideSearchX,
+  LucideStar,
   LucideTags,
   LucideTv,
   LucideX,
@@ -32,13 +36,17 @@ import { I18n } from '../../../core/i18n/i18n';
   selector: 'app-catalogue-page',
   imports: [
     TitleCard,
+    LucideArrowUpDown,
     LucideCalendar,
     LucideChevronDown,
     LucideFilm,
+    LucideLanguages,
     LucideLayoutGrid,
     LucideLoaderCircle,
+    LucideMonitorPlay,
     LucideSearch,
     LucideSearchX,
+    LucideStar,
     LucideTags,
     LucideTv,
     LucideX,
@@ -53,11 +61,18 @@ export class CataloguePage {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly changed = new Subject<void>();
+  /** How long to wait before asking: typing sends one search, a choice goes at once. */
+  private readonly changed = new Subject<number>();
 
   // The filters live in the address, so that going back from a title keeps them.
   protected readonly filters = signal<TitleFilters>(this.route.snapshot.queryParams);
-  protected readonly facets = signal<Facets>({ genres: [], decades: [], posters: false });
+  protected readonly facets = signal<Facets>({
+    genres: [],
+    decades: [],
+    services: [],
+    languages: [],
+    posters: false,
+  });
   protected readonly items = signal<readonly TitleSummary[]>([]);
   protected readonly cursor = signal<string | null>(null);
   protected readonly loading = signal(true);
@@ -73,7 +88,7 @@ export class CataloguePage {
     this.api.facets().subscribe((facets) => this.facets.set(facets));
     this.changed
       .pipe(
-        debounceTime(250),
+        debounce((wait) => timer(wait)),
         // A slow answer to an older search must not replace a newer one.
         switchMap(() => this.load(null)),
         takeUntilDestroyed(),
@@ -98,26 +113,45 @@ export class CataloguePage {
       .sort((a, b) => a.label.localeCompare(b.label, this.i18n.language())),
   );
 
-  protected readonly filtered = computed(() => Object.values(this.filters()).some(Boolean));
+  protected readonly languages = computed(() =>
+    this.facets()
+      .languages.map((value) => ({ value, label: this.i18n.languageName(value) }))
+      .sort((a, b) => a.label.localeCompare(b.label, this.i18n.language())),
+  );
+
+  protected readonly scores = [8, 7, 6, 5];
+
+  // The empty value is the default order, so it stays out of the address.
+  protected readonly sorts = [
+    { value: '', label: 'sortPopular' },
+    { value: 'score', label: 'sortScore' },
+    { value: 'newest', label: 'sortNewest' },
+    { value: 'name', label: 'sortName' },
+  ] as const;
+
+  // An order hides nothing, so it alone does not count as filtering.
+  protected readonly filtered = computed(() =>
+    Object.entries(this.filters()).some(([name, value]) => name !== 'sort' && !!value),
+  );
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement).value;
   }
 
   protected set(name: keyof TitleFilters, value: string): void {
-    this.apply({ ...this.filters(), [name]: value || undefined });
+    this.apply({ ...this.filters(), [name]: value || undefined }, name === 'q' ? 250 : 0);
   }
 
   protected clear(): void {
     this.apply({});
   }
 
-  private apply(filters: TitleFilters): void {
+  private apply(filters: TitleFilters, wait = 0): void {
     this.filters.set(filters);
     void this.router.navigate([], { queryParams: filters, replaceUrl: true });
     // The animation starts with the keystroke, not when the request leaves.
     this.loading.set(true);
-    this.changed.next();
+    this.changed.next(wait);
   }
 
   protected reload(): void {

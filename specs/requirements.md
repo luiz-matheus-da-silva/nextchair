@@ -53,6 +53,7 @@ Priority: M (must), S (should), C (could).
 
 | ID | P | Requirement |
 |---|---|---|
+| FR-99 | M | The list of titles can also be filtered by streaming service, original language and minimum audience score, and ordered by popularity, score, year or name. A score counts for filtering and ordering only with 50 votes or more. |
 | FR-60 | M | A page lists every title, searchable by name and filtered by kind, genre and decade, loaded in pages, with the user's stars and watchlist state. |
 | FR-61 | M | "Recommended for you" ranks titles the user has not seen, from their reviews and taste, without a model call. |
 | FR-62 | M | Each of those says why, naming a review or taste it rests on. |

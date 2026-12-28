@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, shareReplay } from 'rxjs';
 import { Language } from '../i18n/language';
 import {
   Account,
@@ -53,8 +53,14 @@ export class Api {
     return this.http.get<TitlePage>('/api/titles', { params });
   }
 
+  // The choices change only when the catalogue is seeded: asked once, then reused.
+  // A failed request is not kept, so the next visit asks again.
+  private readonly knownFacets = this.http
+    .get<Facets>('/api/titles/facets')
+    .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+
   facets(): Observable<Facets> {
-    return this.http.get<Facets>('/api/titles/facets');
+    return this.knownFacets;
   }
 
   title(id: string): Observable<TitleDetail> {

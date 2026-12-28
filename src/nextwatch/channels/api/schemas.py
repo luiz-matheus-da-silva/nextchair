@@ -111,9 +111,16 @@ class TitlePage(BaseModel):
     total: int
 
 
+class ServiceOut(BaseModel):
+    key: str
+    name: str
+
+
 class Facets(BaseModel):
     genres: list[str]
     decades: list[int]
+    services: list[ServiceOut]
+    languages: list[str]
     # True when posters are shown, so that their source is credited (FR-71).
     posters: bool
 

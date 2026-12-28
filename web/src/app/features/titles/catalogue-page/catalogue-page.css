@@ -8,7 +8,7 @@
   top: var(--bar);
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(200px, 1fr) auto 190px 170px;
+  grid-template-columns: minmax(200px, 1fr) auto;
   gap: 8px;
   padding: 8px 0;
   background: var(--paper);
@@ -96,6 +96,12 @@
   background: var(--accent);
   color: var(--accent-ink);
 }
+.choices {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
 .choice {
   position: relative;
   margin: 0;
@@ -110,6 +116,14 @@
 .choice select {
   width: 100%;
   padding-left: 38px;
+  text-overflow: ellipsis;
+}
+/* A filter in use stands out from the ones left open. */
+.choice.on select {
+  border-color: var(--accent);
+}
+.choice.on svg {
+  color: var(--accent);
 }
 .summary {
   display: flex;
@@ -133,6 +147,14 @@
 .grid {
   transition: opacity 150ms ease-out;
 }
+/* "Show more" can put hundreds of cards here: only those near the screen are drawn. The padding
+   keeps the lift and the focus ring inside what is painted. */
+app-title-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+  margin: -4px;
+  padding: 4px;
+}
 /* Old results dim until the new ones arrive. */
 .grid.stale {
   opacity: 0.45;
@@ -150,10 +172,17 @@
 @media (max-width: 800px) {
   .toolbar {
     position: static;
+    grid-template-columns: 1fr;
+  }
+  /* Two to a row, without the icons, so that no label is cut. */
+  .choices {
     grid-template-columns: 1fr 1fr;
   }
-  .search,
-  .segmented {
-    grid-column: 1 / -1;
+  .choice svg {
+    display: none;
+  }
+  .choice select {
+    padding-left: 8px;
+    font-size: 0.875rem;
   }
 }

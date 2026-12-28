@@ -41,6 +41,10 @@ export class I18n {
   readonly decimal = (value: number): string =>
     value.toLocaleString(this.current(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+  /** A language's name, from its two-letter code. */
+  readonly languageName = (code: string): string =>
+    capitalised(new Intl.DisplayNames(this.current(), { type: 'language' }).of(code) ?? code);
+
   readonly genres = (names: readonly string[]): string => names.map(this.genre).join(', ');
 
   readonly genre = (name: string): string =>

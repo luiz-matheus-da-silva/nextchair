@@ -1,6 +1,7 @@
 """Streaming services as people name them (FR-97). Pure."""
 
 import re
+from functools import lru_cache
 
 from nextwatch.domain.rules.names import plain
 
@@ -20,6 +21,8 @@ ALIASES = {
 }
 
 
+# Asked for every offer of every title on each filtered search, of a few hundred names.
+@lru_cache(maxsize=1024)
 def service_key(name: str) -> str:
     """One key for every way of writing a service."""
     key = VARIANT.sub("", plain(name))

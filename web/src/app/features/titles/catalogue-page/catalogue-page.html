@@ -50,31 +50,79 @@
     }
   </div>
 
-  <label class="choice">
-    <span class="visually-hidden">{{ t('genre') }}</span>
-    <svg lucideTags [size]="18"></svg>
-    <select (change)="set('genre', value($event))">
-      <option value="">{{ t('allGenres') }}</option>
-      @for (genre of genres(); track genre.value) {
-        <option [value]="genre.value" [selected]="filters().genre === genre.value">
-          {{ genre.label }}
-        </option>
-      }
-    </select>
-  </label>
-
-  <label class="choice">
-    <span class="visually-hidden">{{ t('decade') }}</span>
-    <svg lucideCalendar [size]="18"></svg>
-    <select (change)="set('decade', value($event))">
-      <option value="">{{ t('allDecades') }}</option>
-      @for (decade of facets().decades; track decade) {
-        <option [value]="decade" [selected]="filters().decade === '' + decade">
-          {{ decade }}s
-        </option>
-      }
-    </select>
-  </label>
+  <div class="choices">
+    <label class="choice" [class.on]="filters().genre">
+      <span class="visually-hidden">{{ t('genre') }}</span>
+      <svg lucideTags [size]="18"></svg>
+      <select (change)="set('genre', value($event))">
+        <option value="">{{ t('allGenres') }}</option>
+        @for (genre of genres(); track genre.value) {
+          <option [value]="genre.value" [selected]="filters().genre === '' + genre.value">
+            {{ genre.label }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="choice" [class.on]="filters().decade">
+      <span class="visually-hidden">{{ t('decade') }}</span>
+      <svg lucideCalendar [size]="18"></svg>
+      <select (change)="set('decade', value($event))">
+        <option value="">{{ t('allDecades') }}</option>
+        @for (decade of facets().decades; track decade) {
+          <option [value]="decade" [selected]="filters().decade === '' + decade">
+            {{ decade }}s
+          </option>
+        }
+      </select>
+    </label>
+    <label class="choice" [class.on]="filters().service">
+      <span class="visually-hidden">{{ t('service') }}</span>
+      <svg lucideMonitorPlay [size]="18"></svg>
+      <select (change)="set('service', value($event))">
+        <option value="">{{ t('allServices') }}</option>
+        @for (service of facets().services; track service.key) {
+          <option [value]="service.key" [selected]="filters().service === '' + service.key">
+            {{ service.name }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="choice" [class.on]="filters().language">
+      <span class="visually-hidden">{{ t('originalLanguage') }}</span>
+      <svg lucideLanguages [size]="18"></svg>
+      <select (change)="set('language', value($event))">
+        <option value="">{{ t('allLanguages') }}</option>
+        @for (language of languages(); track language.value) {
+          <option [value]="language.value" [selected]="filters().language === '' + language.value">
+            {{ language.label }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="choice" [class.on]="filters().min_score">
+      <span class="visually-hidden">{{ t('minScore') }}</span>
+      <svg lucideStar [size]="18"></svg>
+      <select (change)="set('min_score', value($event))">
+        <option value="">{{ t('anyScore') }}</option>
+        @for (score of scores; track score) {
+          <option [value]="score" [selected]="filters().min_score === '' + score">
+            {{ t('scoreFrom', { n: score }) }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="choice" [class.on]="filters().sort">
+      <span class="visually-hidden">{{ t('sortBy') }}</span>
+      <svg lucideArrowUpDown [size]="18"></svg>
+      <select (change)="set('sort', value($event))">
+        @for (sort of sorts; track sort.value) {
+          <option [value]="sort.value" [selected]="(filters().sort ?? '') === sort.value">
+            {{ t(sort.label) }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
 </div>
 
 <div class="summary">

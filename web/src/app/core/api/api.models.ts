@@ -99,6 +99,9 @@ export interface TitlePage {
 export interface Facets {
   readonly genres: readonly string[];
   readonly decades: readonly number[];
+  readonly services: readonly { readonly key: string; readonly name: string }[];
+  /** Two-letter codes of the original languages. */
+  readonly languages: readonly string[];
   /** True when posters are shown, so their source is credited. */
   readonly posters: boolean;
 }
@@ -125,4 +128,8 @@ export interface TitleFilters {
   readonly kind?: string;
   readonly genre?: string;
   readonly decade?: string;
+  readonly service?: string;
+  readonly language?: string;
+  readonly min_score?: string;
+  readonly sort?: string;
 }

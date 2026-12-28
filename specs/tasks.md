@@ -73,3 +73,4 @@ One at a time. Write the test from the requirement, then the code.
 - [x] T101 My reviews page and speed-ups (FR-90)
 - [x] T102 TMDB cast, score, public reviews and everything it answers (FR-91, FR-92, FR-94, FR-95)
 - [x] T103 Where to watch, streaming services and subjects in requests, original language (FR-93, FR-96 to FR-98)
+- [x] T104 Service, language and score filters, and ordering, on the list of titles (FR-99)
