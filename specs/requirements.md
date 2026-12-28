@@ -66,7 +66,7 @@ Priority: M (must), S (should), C (could).
 | FR-71 | M | fanart.tv is credited wherever its images are shown. Its images are not sent to a model. |
 | FR-72 | M | Home opens on the user's picks: a box to ask in words, the best pick with its reason, and rows of titles. |
 | FR-73 | M | Recommendations in the chat appear as poster cards that can be saved in place and opened to review. |
-| FR-74 | S | A title page shows similar titles. |
+| FR-74 | S | A title offers titles like it: by what the synopsis is about, shared makers and actors, and genres, each counting for more the rarer it is. |
 | FR-75 | M | Every screen works from 360 to 1440 pixels wide, by keyboard, with contrast of at least 4.5 to 1. |
 
 ## Languages
@@ -87,6 +87,7 @@ Languages: English, Spanish and Portuguese (Brazil).
 |---|---|---|
 | FR-76 | M | An unknown address, an unreachable API or an unavailable AI provider shows an error page that says which and offers a way on. |
 | FR-77 | M | A page lists the watchlist, the last saved first. |
+| FR-79 | M | A title's synopsis is the opening of its Wikipedia article, in the screen's language or else English, credited and linked. Without one, no synopsis is shown. |
 | FR-78 | M | Changing the watchlist or a review confirms success or failure in a short notice; a removal can be undone. |
 
 ## Memory

@@ -49,6 +49,8 @@ export interface Review {
 
 export interface TitleDetail extends TitleSummary {
   readonly description: string;
+  readonly synopsis?: string | null;
+  readonly synopsis_url?: string | null;
   readonly directors: readonly string[];
   readonly cast: readonly string[];
   readonly review: Review | null;
@@ -69,6 +71,7 @@ export interface Facets {
 
 export interface Suggested extends TitleSummary {
   readonly reason: string | null;
+  readonly synopsis?: string | null;
 }
 
 export interface Row {

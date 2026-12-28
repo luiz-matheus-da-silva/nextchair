@@ -179,6 +179,10 @@ def fetch(kind: str) -> list[dict[str, object]]:
 def main() -> None:
     titles = [title for kind in KINDS for title in fetch(kind)]
     titles.sort(key=lambda t: (-int(str(t["popularity"])), str(t["id"])))
+    # Imported here: that module imports this one.
+    from fetch_synopses import add_synopses
+
+    add_synopses(titles)
     target = Path(__file__).parents[1] / "seed" / "catalogue.json"
     lines = ",\n".join(json.dumps(t, ensure_ascii=False) for t in titles)
     target.parent.mkdir(exist_ok=True)

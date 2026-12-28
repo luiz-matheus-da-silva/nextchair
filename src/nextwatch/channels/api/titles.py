@@ -22,14 +22,11 @@ from nextwatch.channels.api.schemas import (
     TitlePage,
     TitleSummary,
 )
-from nextwatch.domain.entities.taste import Taste
 from nextwatch.domain.entities.title import Kind, Role, Title
 from nextwatch.domain.rules.browse import Filters
 from nextwatch.domain.rules.for_you import Suggestion
-from nextwatch.domain.rules.ranking import rank
 from nextwatch.domain.value_objects.ids import TitleId, UserId
 from nextwatch.domain.value_objects.language import Language
-from nextwatch.domain.value_objects.wishes import Wishes
 from nextwatch.services.use_cases.catalogue_pages import CataloguePages
 from nextwatch.services.use_cases.library import Library, plain
 from nextwatch.services.use_cases.memory import Memory
@@ -75,9 +72,11 @@ class Mine:
 
 def _suggested(own: Mine, suggestion: Suggestion) -> Suggested:
     why = suggestion.reason
+    summary = suggestion.title.synopsis_in(own.language)
     return Suggested(
         **own.summary(suggestion.title).model_dump(),
         reason=wording(why, own.language) if why else None,
+        synopsis=summary.text if summary else None,
     )
 
 
@@ -129,6 +128,8 @@ def title_routes(
         return TitleDetail(
             **own.summary(title).model_dump(),
             description=title.description_in(own.language),
+            synopsis=summary.text if (summary := title.synopsis_in(own.language)) else None,
+            synopsis_url=summary.url if summary else None,
             directors=[c.name for c in title.credits if c.role is Role.DIRECTOR],
             cast=[c.name for c in title.credits if c.role is Role.ACTOR],
             review=ReviewOut(
@@ -213,13 +214,8 @@ def title_routes(
     def similar(title_id: str, user_id: Member) -> list[TitleSummary]:
         title = found(title_id)
         own = mine(user_id)
-        ranked = rank(
-            library.titles(),
-            Wishes(like_title=title.id),
-            Taste(),
-            [TitleId(i) for i in own.verdicts],
-        )
-        return [own.summary(t) for t in ranked.titles[:ROW_SIZE]]
+        closest = library.similarity().closest(title, ROW_SIZE, [TitleId(i) for i in own.verdicts])
+        return [own.summary(t) for t in closest]
 
     @router.get("/home")
     def home(user_id: Member) -> Home:

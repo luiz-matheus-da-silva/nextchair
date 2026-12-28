@@ -5,8 +5,9 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from nextwatch.domain.entities.title import Credit, Kind, Role, Title
+from nextwatch.domain.entities.title import Credit, Kind, Role, Synopsis, Title
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
+from nextwatch.domain.value_objects.language import Language
 
 
 class _Strict(BaseModel):
@@ -17,6 +18,11 @@ class _Person(_Strict):
     id: str = Field(pattern=r"^Q\d+$")
     name: str = Field(min_length=1)
     role: Role
+
+
+class _Synopsis(_Strict):
+    text: str = Field(min_length=1)
+    url: str = Field(pattern=r"^https://[a-z]+\.wikipedia\.org/")
 
 
 class _Title(_Strict):
@@ -34,6 +40,7 @@ class _Title(_Strict):
     name_pt: str | None = None
     description_es: str | None = None
     description_pt: str | None = None
+    synopses: dict[Language, _Synopsis] = {}
 
 
 def read_catalogue(path: Path) -> list[Title]:
@@ -53,6 +60,7 @@ def read_catalogue(path: Path) -> list[Title]:
             name_pt=item.name_pt,
             description_es=item.description_es,
             description_pt=item.description_pt,
+            synopses=tuple(Synopsis(k, v.text, v.url) for k, v in item.synopses.items()),
             credits=tuple(Credit(PersonId(p.id), p.name, p.role) for p in item.people),
         )
         for item in map(_Title.model_validate, raw)

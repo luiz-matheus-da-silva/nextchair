@@ -31,7 +31,7 @@ import { Observable, map, tap } from 'rxjs';
 import { Api, TitleDetail, TitleSummary } from '../../core/api';
 import { Bookmarks } from '../../core/bookmarks';
 import { Toasts } from '../../core/toasts';
-import { Poster } from '../../shared/ui/poster';
+import { Poster, toneOf } from '../../shared/ui/poster';
 import { TitleRow } from '../../shared/ui/title-row';
 
 const STARS = [1, 2, 3, 4, 5];
@@ -68,55 +68,69 @@ import { I18n } from '../../core/i18n';
       ><svg lucideArrowLeft [size]="18"></svg> {{ t('browse') }}</a
     >
     @if (title(); as title) {
-      @if (title.backdrop) {
-        <div class="backdrop" [style.background-image]="'url(' + title.backdrop + ')'"></div>
-      }
-      <div class="layout" [class.over]="title.backdrop">
+      <header class="hero" [attr.data-tone]="tone(title)">
+        @if (title.backdrop) {
+          <div class="wall" [style.background-image]="'url(' + title.backdrop + ')'"></div>
+        }
         <div class="art">
           <app-poster [title]="title" [alt]="t('posterOf', { name: title.name })" [large]="true" />
         </div>
-        <div class="facts">
+        <div class="head">
           <h1>{{ title.name }}</h1>
-          <ul class="meta">
-            <li><svg lucideCalendar [size]="18"></svg> {{ title.year }}</li>
-            <li>
+          @if (title.description) {
+            <p class="tagline">{{ title.description }}</p>
+          }
+          <ul class="facts">
+            <li class="kind">
               @if (title.kind === 'movie') {
-                <svg lucideFilm [size]="18"></svg>
+                <svg lucideFilm [size]="14"></svg>
               } @else {
-                <svg lucideTv [size]="18"></svg>
+                <svg lucideTv [size]="14"></svg>
               }
               {{ t(title.kind) }}
             </li>
+            <li><svg lucideCalendar [size]="16"></svg> {{ title.year }}</li>
             @if (title.stars) {
-              <li class="mine"><svg lucideStar [size]="18"></svg> {{ title.stars }}/5</li>
+              <li class="mine"><svg lucideStar [size]="16"></svg> {{ title.stars }}/5</li>
             }
           </ul>
-          <ul class="chips">
+          <ul class="genres">
             @for (genre of title.genres; track genre) {
               <li>
                 <a routerLink="/browse" [queryParams]="{ genre }">{{ genreName(genre) }}</a>
               </li>
             }
           </ul>
-          <button
-            type="button"
-            class="watch"
-            [class.quiet]="title.in_watchlist"
-            [attr.aria-pressed]="title.in_watchlist"
-            [disabled]="busy()"
-            (click)="toggleWatchlist(title)"
-          >
-            @if (title.in_watchlist) {
-              <svg lucideBookmarkCheck class="pop" [size]="18"></svg> {{ t('removeWatch') }}
-            } @else {
-              <svg lucideBookmark [size]="18"></svg> {{ t('addWatch') }}
-            }
-          </button>
+          <div class="actions">
+            <button
+              type="button"
+              [class.quiet]="title.in_watchlist"
+              [attr.aria-pressed]="title.in_watchlist"
+              [disabled]="busy()"
+              (click)="toggleWatchlist(title)"
+            >
+              @if (title.in_watchlist) {
+                <svg lucideBookmarkCheck class="pop" [size]="18"></svg> {{ t('removeWatch') }}
+              } @else {
+                <svg lucideBookmark [size]="18"></svg> {{ t('addWatch') }}
+              }
+            </button>
+            <button type="button" class="quiet" (click)="toReview(review)">
+              <svg lucidePenLine [size]="18"></svg> {{ t('yourReview') }}
+            </button>
+          </div>
+        </div>
+      </header>
 
-          @if (title.description) {
+      <div class="body">
+        <div class="story">
+          @if (title.synopsis) {
             <section>
               <h2><svg lucideText [size]="20"></svg> {{ t('synopsis') }}</h2>
-              <p>{{ title.description }}</p>
+              <p class="synopsis">{{ title.synopsis }}</p>
+              <a class="source" [href]="title.synopsis_url" target="_blank" rel="noopener">
+                {{ t('wikipedia') }}
+              </a>
             </section>
           }
           @if (title.directors.length) {
@@ -128,73 +142,72 @@ import { I18n } from '../../core/i18n';
           @if (title.cast.length) {
             <section>
               <h2><svg lucideUsers [size]="20"></svg> {{ t('cast') }}</h2>
-              <ul class="chips plain">
+              <ul class="cast">
                 @for (person of title.cast; track person) {
                   <li>
-                    <span>{{ person }}</span>
+                    <span class="initial" aria-hidden="true">{{ person.charAt(0) }}</span>
+                    {{ person }}
                   </li>
                 }
               </ul>
             </section>
           }
-
-          <form (submit)="save($event, title)">
-            <h2><svg lucidePenLine [size]="20"></svg> {{ t('yourReview') }}</h2>
-            <fieldset>
-              <legend>{{ t('stars') }}</legend>
-              @for (n of allStars; track n) {
-                <label [class.filled]="n <= stars()">
-                  <input
-                    type="radio"
-                    name="stars"
-                    class="visually-hidden"
-                    [value]="n"
-                    [checked]="stars() === n"
-                    (change)="stars.set(n)"
-                  />
-                  <svg lucideStar [size]="28"></svg>
-                  <span class="visually-hidden">{{ t('ofFive', { n }) }}</span>
-                </label>
-              }
-            </fieldset>
-            <label for="review">{{ t('thoughts') }}</label>
-            <textarea
-              id="review"
-              rows="4"
-              maxlength="1000"
-              [value]="text()"
-              (input)="write($event)"
-              aria-describedby="review-note"
-            ></textarea>
-            <p class="hint" id="review-note">
-              <svg lucideLock [size]="14"></svg> {{ t('private') }}
-            </p>
-            <div class="actions">
-              <button type="submit" [disabled]="busy() || !stars()">
-                <svg lucideCheck [size]="18"></svg> {{ t('saveReview') }}
-              </button>
-              @if (title.review) {
-                <button type="button" class="quiet" [disabled]="busy()" (click)="remove(title)">
-                  <svg lucideTrash2 [size]="18"></svg> {{ t('deleteReview') }}
-                </button>
-              }
-            </div>
-            @if (title.review; as review) {
-              @if (review.praised.length) {
-                <p class="read">
-                  <svg lucideThumbsUp [size]="18"></svg>
-                  <strong>{{ t('praised') }}</strong> {{ review.praised.join(', ') }}
-                </p>
-              }
-              @if (review.criticised.length) {
-                <p class="read">
-                  <svg lucideThumbsDown [size]="18"></svg>
-                  <strong>{{ t('criticised') }}</strong> {{ review.criticised.join(', ') }}
-                </p>
-              }
-            }
-          </form>
         </div>
+
+        <form #review (submit)="save($event, title)">
+          <h2><svg lucidePenLine [size]="20"></svg> {{ t('yourReview') }}</h2>
+          <fieldset>
+            <legend>{{ t('stars') }}</legend>
+            @for (n of allStars; track n) {
+              <label [class.filled]="n <= stars()">
+                <input
+                  type="radio"
+                  name="stars"
+                  class="visually-hidden"
+                  [value]="n"
+                  [checked]="stars() === n"
+                  (change)="stars.set(n)"
+                />
+                <svg lucideStar [size]="28"></svg>
+                <span class="visually-hidden">{{ t('ofFive', { n }) }}</span>
+              </label>
+            }
+          </fieldset>
+          <label for="review">{{ t('thoughts') }}</label>
+          <textarea
+            id="review"
+            rows="4"
+            maxlength="1000"
+            [value]="text()"
+            (input)="write($event)"
+            aria-describedby="review-note"
+          ></textarea>
+          <p class="hint" id="review-note"><svg lucideLock [size]="14"></svg> {{ t('private') }}</p>
+          <div class="actions">
+            <button type="submit" [disabled]="busy() || !stars()">
+              <svg lucideCheck [size]="18"></svg> {{ t('saveReview') }}
+            </button>
+            @if (title.review) {
+              <button type="button" class="quiet" [disabled]="busy()" (click)="remove(title)">
+                <svg lucideTrash2 [size]="18"></svg> {{ t('deleteReview') }}
+              </button>
+            }
+          </div>
+          @if (title.review; as mine) {
+            @if (mine.praised.length) {
+              <p class="read">
+                <svg lucideThumbsUp [size]="18"></svg>
+                <strong>{{ t('praised') }}</strong> {{ mine.praised.join(', ') }}
+              </p>
+            }
+            @if (mine.criticised.length) {
+              <p class="read">
+                <svg lucideThumbsDown [size]="18"></svg>
+                <strong>{{ t('criticised') }}</strong> {{ mine.criticised.join(', ') }}
+              </p>
+            }
+          }
+        </form>
       </div>
       @if (similar().length) {
         <app-title-row [heading]="t('moreLike')" [items]="similar()" />
@@ -203,16 +216,13 @@ import { I18n } from '../../core/i18n';
       <p role="alert">{{ t('titleFailed') }}</p>
     } @else {
       <p class="visually-hidden" role="status">{{ t('loading') }}</p>
-      <div class="layout">
-        <div class="skeleton poster"></div>
-        <div class="skeleton" style="height: 320px"></div>
-      </div>
+      <div class="skeleton" style="height: 420px"></div>
     }
   `,
   styles: `
     :host {
       display: block;
-      padding-bottom: 24px;
+      padding-bottom: 32px;
     }
     .back {
       display: inline-flex;
@@ -221,113 +231,187 @@ import { I18n } from '../../core/i18n';
       min-height: 44px;
       color: var(--accent);
     }
-    .backdrop {
-      height: clamp(160px, 32vw, 380px);
-      border-radius: var(--radius-card);
-      background-position: center 20%;
-      background-size: cover;
-      mask-image: linear-gradient(#000 45%, transparent);
-    }
-    /* The poster climbs into the wallpaper. */
-    .layout.over {
+    .hero {
+      --tone: #5a4522;
       position: relative;
-      margin-top: -96px;
-    }
-    .layout {
+      isolation: isolate;
       display: grid;
-      grid-template-columns: minmax(200px, 320px) minmax(0, var(--column));
-      justify-content: center;
+      grid-template-columns: 260px minmax(0, 1fr);
+      align-items: end;
       gap: 40px;
-      margin-top: 8px;
-      animation: arrive 220ms ease-out;
-    }
-    .art {
-      position: sticky;
-      top: 16px;
-      align-self: start;
-      aspect-ratio: 2 / 3;
+      padding: 40px 32px 32px;
       overflow: hidden;
       border: 1px solid var(--line);
       border-radius: var(--radius-card);
-      box-shadow: 0 16px 40px rgb(0 0 0 / 40%);
+      background: linear-gradient(115deg, var(--tone), var(--surface) 65%);
+      animation: arrive 240ms ease-out;
+    }
+    .hero[data-tone='1'] {
+      --tone: #1f4a4a;
+    }
+    .hero[data-tone='2'] {
+      --tone: #5c2f24;
+    }
+    .hero[data-tone='3'] {
+      --tone: #24405c;
+    }
+    .hero[data-tone='4'] {
+      --tone: #3f4a26;
+    }
+    .wall {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background-position: center 20%;
+      background-size: cover;
+    }
+    /* Darkest where the words are. */
+    .wall::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgb(20 22 27 / 94%) 30%, rgb(20 22 27 / 40%)),
+        linear-gradient(transparent 40%, rgb(20 22 27 / 85%));
+    }
+    .art {
+      aspect-ratio: 2 / 3;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-card);
+      box-shadow: 0 24px 56px rgb(0 0 0 / 60%);
     }
     h1 {
-      margin: 0 0 8px;
-      font-size: clamp(2rem, 4vw, 2.75rem);
-      line-height: 1.1;
+      margin: 0;
+      font-size: clamp(2.25rem, 5vw, 4rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
       text-wrap: balance;
+    }
+    .tagline {
+      margin: 8px 0 0;
+      color: var(--ink-muted);
+      font-size: 1.125rem;
+    }
+    .tagline::first-letter {
+      text-transform: uppercase;
     }
     ul {
       display: flex;
       flex-wrap: wrap;
-      margin: 0 0 12px;
+      gap: 8px;
+      margin: 0;
       padding: 0;
       list-style: none;
     }
-    .meta {
+    .facts {
       gap: 16px;
-      color: var(--ink-muted);
+      margin: 16px 0 12px;
     }
-    .meta li {
-      display: flex;
+    .facts li {
+      display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-    .meta .mine {
+    .facts .kind {
+      padding: 0 10px;
+      border-radius: var(--radius-control);
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+    .facts .mine {
       color: var(--accent);
       font-weight: 700;
     }
     .mine svg {
       fill: currentColor;
     }
-    .chips {
-      gap: 8px;
-    }
-    .chips a,
-    .chips span {
+    .genres a {
       display: inline-flex;
       align-items: center;
-      padding: 0 14px;
+      min-height: 44px;
+      padding: 0 16px;
       border: 1px solid var(--line-strong);
       border-radius: 999px;
+      background: rgb(20 22 27 / 50%);
       color: var(--ink);
       text-decoration: none;
+      transition: border-color 150ms ease-out;
     }
-    .chips a {
-      min-height: 44px;
-    }
-    .chips a:hover {
+    .genres a:hover {
       border-color: var(--accent);
       color: var(--accent);
     }
-    .plain span {
-      min-height: 32px;
-      border-color: var(--line);
-      background: var(--surface);
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
     }
-    .watch {
-      margin: 4px 0 8px;
+    /* Reading on the left, your part on the right. */
+    .body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+      align-items: start;
+      gap: 48px;
+      margin-top: 32px;
     }
-    section {
-      margin-top: 24px;
-    }
-    section p {
-      margin: 0;
-      max-width: 65ch;
+    section + section {
+      margin-top: 32px;
     }
     h2 {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin: 0 0 8px;
-      font-size: 1.125rem;
+      margin: 0 0 12px;
+      font-size: 1.25rem;
     }
     h2 svg {
       color: var(--accent);
     }
+    section p {
+      max-width: 65ch;
+      margin: 0;
+    }
+    .synopsis {
+      white-space: pre-line;
+      font-size: 1.0625rem;
+      line-height: 1.7;
+    }
+    .source {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--accent);
+      font-size: 0.875rem;
+    }
+    .cast {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .cast li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .initial {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--accent);
+      font-weight: 700;
+    }
     form {
-      margin-top: 32px;
-      padding: 20px;
+      scroll-margin-top: calc(var(--bar) + 16px);
+      padding: 24px;
       border: 1px solid var(--line);
       border-radius: var(--radius-card);
       background: var(--surface);
@@ -380,11 +464,6 @@ import { I18n } from '../../core/i18n';
     .hint svg {
       vertical-align: -2px;
     }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
     .read {
       margin: 12px 0 0;
     }
@@ -392,16 +471,32 @@ import { I18n } from '../../core/i18n';
       vertical-align: -3px;
       color: var(--accent);
     }
-    @media (max-width: 700px) {
-      .layout {
+    @media (max-width: 900px) {
+      .body {
         grid-template-columns: 1fr;
-        gap: 20px;
+        gap: 32px;
       }
-      .art,
-      .layout > .skeleton.poster {
-        position: static;
+    }
+    @media (max-width: 600px) {
+      .hero {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 16px;
+        padding: 24px 16px;
+        text-align: center;
+      }
+      .wall::after {
+        background: rgb(20 22 27 / 86%);
+      }
+      .art {
         width: 200px;
-        justify-self: center;
+      }
+      ul,
+      .actions {
+        justify-content: center;
+      }
+      .actions {
+        flex-direction: column;
       }
     }
   `,
@@ -412,6 +507,7 @@ export class TitlePage {
   protected readonly genreName = this.i18n.genre;
   private readonly api = inject(Api);
   protected readonly allStars = STARS;
+  protected readonly tone = (title: TitleDetail) => toneOf(title.genres);
   protected readonly title = signal<TitleDetail | null>(null);
   protected readonly stars = signal(0);
   protected readonly text = signal('');
@@ -455,6 +551,11 @@ export class TitlePage {
       error: () => this.failed.set(true),
     });
     this.api.similar(id).subscribe((similar) => this.similar.set(similar));
+  }
+
+  protected toReview(form: HTMLElement): void {
+    form.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    form.querySelector('input')?.focus({ preventScroll: true });
   }
 
   protected write(event: Event): void {

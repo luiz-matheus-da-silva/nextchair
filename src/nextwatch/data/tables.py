@@ -1,7 +1,7 @@
 """Table definitions used by the repositories. The migrations create them."""
 
 from sqlalchemy import Column, DateTime, Integer, MetaData, Table, Text, Uuid
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 metadata = MetaData()
 
@@ -30,6 +30,7 @@ title = Table(
     Column("name_pt", Text),
     Column("description_es", Text),
     Column("description_pt", Text),
+    Column("synopses", JSONB, nullable=False, server_default="{}"),
 )
 title_genre = Table(
     "title_genre",

@@ -4,6 +4,11 @@ import { TitleSummary } from '../../core/api';
 
 const TONES = 5;
 
+/** The same genre keeps the same colour from one screen to the next. */
+export function toneOf(genres: readonly string[]): number {
+  return [...(genres[0] ?? '')].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % TONES;
+}
+
 /** The poster, or where fanart.tv has none, a drawn cover with the name on it. */
 @Component({
   selector: 'app-poster',
@@ -61,15 +66,21 @@ const TONES = 5;
       opacity: 0.18;
     }
     .name {
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
       position: relative;
       padding: 12px;
       color: var(--ink);
       font-size: 1.125rem;
       font-weight: 700;
       line-height: 1.2;
-      overflow-wrap: anywhere;
     }
+    /* The large cover has room for the whole name. */
     :host(.large) .name {
+      white-space: normal;
       padding: 20px;
       font-size: 1.75rem;
     }
@@ -96,9 +107,5 @@ export class Poster {
     this.attempt.update((n) => n + 1);
   }
 
-  // The same genre keeps the same colour from one screen to the next.
-  protected readonly tone = computed(() => {
-    const genre = this.title().genres[0] ?? '';
-    return [...genre].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % TONES;
-  });
+  protected readonly tone = computed(() => toneOf(this.title().genres));
 }

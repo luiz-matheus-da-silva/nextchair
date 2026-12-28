@@ -24,6 +24,15 @@ class Credit:
     role: Role
 
 
+@dataclass(frozen=True, slots=True)
+class Synopsis:
+    """A summary and the page it came from, which its licence asks us to name."""
+
+    language: Language
+    text: str
+    url: str
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Title:
     id: TitleId
@@ -45,6 +54,7 @@ class Title:
     name_pt: str | None = None
     description_es: str | None = None
     description_pt: str | None = None
+    synopses: tuple[Synopsis, ...] = ()
 
     def name_in(self, language: Language) -> str:
         return {Language.ES: self.name_es, Language.PT: self.name_pt}.get(language) or self.name
@@ -52,6 +62,11 @@ class Title:
     def description_in(self, language: Language) -> str:
         found = {Language.ES: self.description_es, Language.PT: self.description_pt}.get(language)
         return found or self.description
+
+    def synopsis_in(self, language: Language) -> Synopsis | None:
+        """In that language, else in English (FR-84)."""
+        found = {s.language: s for s in self.synopses}
+        return found.get(language) or found.get(Language.EN)
 
     @property
     def names(self) -> tuple[str, ...]:

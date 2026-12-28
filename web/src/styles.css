@@ -12,11 +12,21 @@
   --accent-ink: #1a1408;
   --danger: #ff8a80;
   --success: #7fd18b;
+  --series: #7cc4d6;
 
   --radius-control: 6px;
   --radius-card: 10px;
   --column: 723px;
   --wide: 1200px;
+  --bar: 64px;
+  /* Height of the phone's tab bar; nothing on a wide screen. */
+  --tabs: 0px;
+}
+
+@media (max-width: 800px) {
+  :root {
+    --tabs: 57px;
+  }
 }
 
 *,

@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 
 from nextwatch.domain.entities.taste import Taste
 from nextwatch.domain.entities.title import Title
+from nextwatch.domain.rules.similar import Similarity
 from nextwatch.domain.value_objects.ids import TitleId
 from nextwatch.domain.value_objects.wishes import Wishes
 
@@ -31,6 +32,7 @@ def rank(
 ) -> Ranked:
     by_id: Mapping[TitleId, Title] = {t.id: t for t in catalogue}
     reference = by_id.get(wishes.like_title) if wishes.like_title else None
+    likeness = Similarity(tuple(catalogue)) if reference else None
     excluded = set(excluded) | ({reference.id} if reference else set())
     # Each step gives up one more wish. Exclusions are never given up.
     attempts: list[tuple[str | None, Wishes]] = [(None, wishes)]
@@ -48,7 +50,9 @@ def rank(
             liked = affinity or {}
             fitting.sort(
                 key=lambda t: (
-                    -score(t, attempt, taste, reference) - _bounded(liked.get(t.id, 0)),
+                    -score(t, attempt, taste)
+                    - (likeness.score(reference, t) if likeness and reference else 0)
+                    - _bounded(liked.get(t.id, 0)),
                     t.name,
                 )
             )
@@ -81,11 +85,8 @@ def _fitting(catalogue: Iterable[Title], wishes: Wishes, taste: Taste) -> Iterab
         yield title
 
 
-def score(title: Title, wishes: Wishes, taste: Taste, reference: Title | None) -> float:
+def score(title: Title, wishes: Wishes, taste: Taste) -> float:
     points = 3.0 * len(title.genres & wishes.genres)
     points += 2.0 * len(title.genres & taste.liked_genres)
     points += 2.0 * len(title.person_ids & taste.liked_people)
-    if reference:
-        points += 2.0 * len(title.genres & reference.genres)
-        points += 3.0 * len(title.person_ids & reference.person_ids)
     return points + min(title.popularity / POPULARITY_SCALE, 1.0)

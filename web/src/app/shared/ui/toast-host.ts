@@ -38,17 +38,12 @@ import { Toast, Toasts } from '../../core/toasts';
     .stack {
       position: fixed;
       right: 16px;
-      bottom: 72px;
+      bottom: calc(var(--tabs) + 16px);
       z-index: 10;
       display: flex;
       flex-direction: column;
       gap: 8px;
       width: min(400px, calc(100vw - 32px));
-    }
-    @media (min-width: 601px) {
-      .stack {
-        bottom: 24px;
-      }
     }
     .toast {
       display: flex;

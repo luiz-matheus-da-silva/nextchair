@@ -5,6 +5,7 @@ import unicodedata
 from collections.abc import Sequence
 
 from nextwatch.domain.entities.title import Title
+from nextwatch.domain.rules.similar import Similarity
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
 from nextwatch.services.ports.unit_of_work import UnitOfWorkFactory
 
@@ -23,6 +24,7 @@ class Library:
     def __init__(self, unit_of_work: UnitOfWorkFactory) -> None:
         self._unit_of_work = unit_of_work
         self._titles: tuple[Title, ...] = ()
+        self._similarity: Similarity | None = None
 
     def titles(self) -> Sequence[Title]:
         # The catalogue changes only when it is seeded, so it is read once per process.
@@ -30,6 +32,12 @@ class Library:
             with self._unit_of_work() as uow:
                 self._titles = tuple(uow.catalog.load())
         return self._titles
+
+    def similarity(self) -> Similarity:
+        # Like the titles themselves, built once per process.
+        if not self._similarity:
+            self._similarity = Similarity(self.titles())
+        return self._similarity
 
     def get(self, title_id: TitleId) -> Title | None:
         return next((t for t in self.titles() if t.id == title_id), None)

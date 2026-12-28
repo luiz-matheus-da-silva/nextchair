@@ -63,6 +63,9 @@ class TitleSummary(BaseModel):
 
 class TitleDetail(TitleSummary):
     description: str
+    synopsis: str | None = None
+    # The article it was taken from.
+    synopsis_url: str | None = None
     directors: list[str]
     cast: list[str]
     review: ReviewOut | None
@@ -82,6 +85,7 @@ class Facets(BaseModel):
 
 
 class Suggested(TitleSummary):
+    synopsis: str | None = None
     reason: str | None
 
 

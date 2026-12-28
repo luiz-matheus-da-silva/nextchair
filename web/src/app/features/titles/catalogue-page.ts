@@ -165,7 +165,7 @@ import { I18n } from '../../core/i18n';
     /* The filters stay in reach while the grid scrolls under them. */
     .toolbar {
       position: sticky;
-      top: 0;
+      top: var(--bar);
       z-index: 2;
       display: grid;
       grid-template-columns: minmax(200px, 1fr) auto 190px 170px;

@@ -16,6 +16,7 @@ from nextwatch.agent.schemas.understanding import Intent
 from nextwatch.agent.texts import GENRES, TEXTS
 from nextwatch.bootstrap import build_api
 from nextwatch.data.unit_of_work import SqlUnitOfWork
+from nextwatch.domain.entities.title import Synopsis
 from nextwatch.domain.value_objects.language import Language
 
 
@@ -88,3 +89,20 @@ def test_the_watchlist_lists_the_last_saved_first(engine: Engine) -> None:
     client.put("/titles/Q5/watchlist")
 
     assert [t["id"] for t in client.get("/watchlist").json()] == ["Q5", "Q1"]
+
+
+def test_the_synopsis_is_in_the_language_or_english(
+    engine: Engine,
+    browser: TestClient,  # noqa: F811
+) -> None:
+    """FR-79."""
+    english = Synopsis(Language.EN, "A ship drifts.", "https://en.wikipedia.org/wiki/Orbit")
+    with SqlUnitOfWork(engine) as uow:
+        uow.catalog.save([replace(t, synopses=(english,)) if t == ORBIT else t for t in ALL])
+        uow.commit()
+    browser.post("/account", json={"name": "Rita", "language": "pt"})
+
+    detail = browser.get("/titles/Q5").json()
+
+    assert (detail["synopsis"], detail["synopsis_url"]) == (english.text, english.url)
+    assert browser.get("/titles/Q1").json()["synopsis"] is None

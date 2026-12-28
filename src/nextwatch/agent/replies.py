@@ -59,7 +59,8 @@ def details(title: Title, language: Language) -> str:
         parts.append(text("by", language, names=", ".join(directors)))
     if cast:
         parts.append(text("with", language, names=", ".join(cast)))
-    if about := title.description_in(language):
+    synopsis = title.synopsis_in(language)
+    if about := synopsis.text if synopsis else title.description_in(language):
         parts.append(about[0].upper() + about[1:])
     return "\n".join(parts)
 

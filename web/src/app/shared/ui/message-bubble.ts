@@ -26,7 +26,6 @@ import { I18n } from '../../core/i18n';
       background: var(--surface);
     }
     :host(.mine) {
-      margin-left: auto;
       border-bottom-left-radius: var(--radius-card);
       border-bottom-right-radius: 2px;
       border-color: var(--accent);

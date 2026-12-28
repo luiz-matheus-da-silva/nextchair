@@ -5,8 +5,9 @@ from sqlalchemy import Connection, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from nextwatch.data.tables import person, title, title_genre, title_person
-from nextwatch.domain.entities.title import Credit, Kind, Role, Title
+from nextwatch.domain.entities.title import Credit, Kind, Role, Synopsis, Title
 from nextwatch.domain.value_objects.ids import PersonId, TitleId
+from nextwatch.domain.value_objects.language import Language
 from nextwatch.services.ports.artwork import Art
 
 
@@ -46,6 +47,10 @@ class SqlCatalogRepository:
                 name_pt=row.name_pt,
                 description_es=row.description_es,
                 description_pt=row.description_pt,
+                synopses=tuple(
+                    Synopsis(Language(code), value["text"], value["url"])
+                    for code, value in row.synopses.items()
+                ),
             )
             for row in self._connection.execute(select(title))
         )
@@ -71,6 +76,7 @@ class SqlCatalogRepository:
                         "name_pt",
                         "description_es",
                         "description_pt",
+                        "synopses",
                     )
                 },
             ),
@@ -88,6 +94,9 @@ class SqlCatalogRepository:
                     "name_pt": t.name_pt,
                     "description_es": t.description_es,
                     "description_pt": t.description_pt,
+                    "synopses": {
+                        s.language.value: {"text": s.text, "url": s.url} for s in t.synopses
+                    },
                 }
                 for t in titles
             ],

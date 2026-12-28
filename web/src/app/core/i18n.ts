@@ -198,7 +198,20 @@ const TEXTS = {
   allDecades: ['All decades', 'Todas las décadas', 'Todas as décadas'],
   cast: ['Cast', 'Reparto', 'Elenco'],
   directedBy: ['Directed by', 'Dirección', 'Direção'],
+  wikipedia: ['From Wikipedia (CC BY-SA)', 'De Wikipedia (CC BY-SA)', 'Da Wikipédia (CC BY-SA)'],
   synopsis: ['Synopsis', 'Sinopsis', 'Sinopse'],
+  chatHint: ['Say it in your own words.', 'Dilo con tus palabras.', 'Diga com suas palavras.'],
+  idea1: [
+    'A funny series from the 2000s',
+    'Una serie divertida de los 2000',
+    'Uma série engraçada dos anos 2000',
+  ],
+  idea2: ['Something like Alien', 'Algo como Alien', 'Algo como Alien'],
+  idea3: [
+    'A tense thriller, no horror',
+    'Un thriller tenso, sin terror',
+    'Um suspense tenso, sem terror',
+  ],
   movie: ['Movie', 'Película', 'Filme'],
   series: ['Series', 'Serie', 'Série'],
 } satisfies Record<string, Row>;

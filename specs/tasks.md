@@ -64,3 +64,4 @@ One at a time. Write the test from the requirement, then the code.
 - [x] T95 Error page for unknown addresses, a stopped API and silent AI providers (FR-76)
 - [x] T96 My list page (FR-77)
 - [x] T97 Notices and save animation (FR-78)
+- [x] T98 Synopses from Wikipedia (FR-79)

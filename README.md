@@ -102,3 +102,5 @@ uv run nextwatch posters
 
 Without a key, covers are drawn with the title's name.
 
+Synopses in `seed/catalogue.json` come from Wikipedia and are licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); each keeps a link to its article.

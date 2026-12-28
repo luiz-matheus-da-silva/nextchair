@@ -2,6 +2,7 @@ import {
   LucideBookmark,
   LucideCheck,
   LucideCopy,
+  LucideGlobe,
   LucideHouse,
   LucideLayoutGrid,
   LucideLogOut,
@@ -19,7 +20,6 @@ import { AccountStore } from './features/account/account.store';
   imports: [
     RouterOutlet,
     ToastHost,
-    LucideBookmark,
     RouterLink,
     RouterLinkActive,
     LucideHouse,
@@ -28,37 +28,74 @@ import { AccountStore } from './features/account/account.store';
     LucideBookmark,
     LucideCheck,
     LucideCopy,
+    LucideGlobe,
     LucideLogOut,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header>
       <div class="bar">
-        <span class="brand"><img src="logo.svg" alt="" width="33" height="32" />NextWatch</span>
-        <label class="language">
-          <span class="visually-hidden">{{ t('language') }}</span>
-          <select (change)="choose($event)">
-            @for (code of languages; track code) {
-              <option [value]="code" [selected]="code === i18n.language()">
-                {{ names[code] }}
-              </option>
-            }
-          </select>
-        </label>
-        @if (accounts.account(); as account) {
-          <span class="who">{{ account.name }}</span>
-          <button type="button" class="quiet" (click)="copy(account.id)">
-            @if (copied()) {
-              <svg lucideCheck [size]="18"></svg>
-            } @else {
-              <svg lucideCopy [size]="18"></svg>
-            }
-            <span class="label">{{ t(copied() ? 'copied' : 'copyId') }}</span>
-          </button>
-          <button type="button" class="quiet" (click)="leave()">
-            <svg lucideLogOut [size]="18"></svg> <span class="label">{{ t('switch') }}</span>
-          </button>
+        <a class="brand" routerLink="/">
+          <img src="logo.svg" alt="" width="33" height="32" />NextWatch
+        </a>
+        @if (accounts.account()) {
+          <nav [attr.aria-label]="t('mainNav')">
+            <a
+              routerLink="/"
+              routerLinkActive="on"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: true }"
+              ><svg lucideHouse [size]="20"></svg> {{ t('home') }}</a
+            >
+            <a routerLink="/browse" routerLinkActive="on" ariaCurrentWhenActive="page"
+              ><svg lucideLayoutGrid [size]="20"></svg> {{ t('browse') }}</a
+            >
+            <a routerLink="/chat" routerLinkActive="on" ariaCurrentWhenActive="page"
+              ><svg lucideMessageCircle [size]="20"></svg> {{ t('chat') }}</a
+            >
+            <a routerLink="/watchlist" routerLinkActive="on" ariaCurrentWhenActive="page"
+              ><svg lucideBookmark [size]="20"></svg> {{ t('myList') }}</a
+            >
+          </nav>
         }
+        <div class="tools">
+          <label class="language">
+            <span class="visually-hidden">{{ t('language') }}</span>
+            <svg lucideGlobe [size]="18"></svg>
+            <select (change)="choose($event)">
+              @for (code of languages; track code) {
+                <option [value]="code" [selected]="code === i18n.language()">
+                  {{ names[code] }}
+                </option>
+              }
+            </select>
+            <span class="code" aria-hidden="true">{{ i18n.language() }}</span>
+          </label>
+          @if (accounts.account(); as account) {
+            <button
+              type="button"
+              class="avatar"
+              popovertarget="account-menu"
+              [attr.aria-label]="account.name"
+            >
+              {{ account.name.charAt(0).toUpperCase() }}
+            </button>
+            <div id="account-menu" popover>
+              <p>{{ account.name }}</p>
+              <button type="button" (click)="copy(account.id)">
+                @if (copied()) {
+                  <svg lucideCheck [size]="18"></svg>
+                } @else {
+                  <svg lucideCopy [size]="18"></svg>
+                }
+                {{ t(copied() ? 'copied' : 'copyId') }}
+              </button>
+              <button type="button" (click)="leave()">
+                <svg lucideLogOut [size]="18"></svg> {{ t('switch') }}
+              </button>
+            </div>
+          }
+        </div>
       </div>
     </header>
     <main>
@@ -70,91 +107,136 @@ import { AccountStore } from './features/account/account.store';
         <a href="https://fanart.tv" target="_blank" rel="noopener">{{ t('artCredit') }}</a>
       </footer>
     }
-    @if (accounts.account()) {
-      <nav [attr.aria-label]="t('mainNav')">
-        <a
-          routerLink="/"
-          routerLinkActive="on"
-          ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{ exact: true }"
-          ><svg lucideHouse [size]="20"></svg> {{ t('home') }}</a
-        >
-        <a routerLink="/browse" routerLinkActive="on" ariaCurrentWhenActive="page"
-          ><svg lucideLayoutGrid [size]="20"></svg> {{ t('browse') }}</a
-        >
-        <a routerLink="/chat" routerLinkActive="on" ariaCurrentWhenActive="page"
-          ><svg lucideMessageCircle [size]="20"></svg> {{ t('chat') }}</a
-        >
-        <a routerLink="/watchlist" routerLinkActive="on" ariaCurrentWhenActive="page"
-          ><svg lucideBookmark [size]="20"></svg> {{ t('myList') }}</a
-        >
-      </nav>
-    }
   `,
   styles: `
     :host {
       display: flex;
       flex-direction: column;
       min-height: 100dvh;
+      padding-bottom: var(--tabs);
     }
+    /* One bar that stays. No blur behind it: that would trap the phone's fixed tab bar. */
     header {
-      order: -2;
+      position: sticky;
+      top: 0;
+      z-index: 5;
       border-bottom: 1px solid var(--line);
       background: var(--surface);
-      padding: 8px 16px;
     }
     .bar {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      min-height: 44px;
-      gap: 8px;
-      max-width: var(--wide);
+      gap: 32px;
+      height: calc(var(--bar) - 1px);
+      max-width: calc(var(--wide) + 32px);
       margin: 0 auto;
-    }
-    /* Account actions are secondary: they must not compete with the content. */
-    .bar button {
-      padding: 0 12px;
-      border-color: transparent;
-      color: var(--accent);
-    }
-    .language {
-      margin: 0 0 0 auto;
+      padding: 0 16px;
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 8px;
+      min-height: 44px;
+      color: var(--ink);
       font-size: 1.25rem;
       font-weight: 700;
-      color: var(--ink);
+      letter-spacing: -0.01em;
+      text-decoration: none;
     }
-    /* Under the header on a wide screen; a tab bar at the bottom of a phone. */
     nav {
-      order: -1;
       display: flex;
-      gap: 24px;
-      width: 100%;
-      max-width: calc(var(--wide) + 32px);
-      margin: 0 auto;
-      padding: 0 16px;
+      gap: 4px;
     }
     nav a {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       min-height: 44px;
-      border-bottom: 2px solid transparent;
+      padding: 0 16px;
+      border-radius: 999px;
       color: var(--ink-muted);
       font-weight: 600;
       text-decoration: none;
+      transition:
+        background-color 150ms ease-out,
+        color 150ms ease-out;
     }
-    nav a:hover,
-    nav a.on {
+    nav a:hover {
+      background: var(--line);
       color: var(--ink);
     }
     nav a.on {
-      border-bottom-color: var(--accent);
+      background: rgb(242 181 68 / 16%);
+      color: var(--accent);
+    }
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .language {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin: 0;
+    }
+    .language > svg {
+      position: absolute;
+      left: 12px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+    .language select {
+      padding: 0 8px 0 36px;
+      border-color: var(--line);
+      border-radius: 999px;
+    }
+    .code {
+      display: none;
+    }
+    .avatar {
+      width: 44px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 1.125rem;
+    }
+    /* Account actions are rare: they wait behind the initial. */
+    #account-menu {
+      position: fixed;
+      inset: auto;
+      top: calc(var(--bar) - 4px);
+      right: max(16px, calc((100vw - var(--wide)) / 2));
+      min-width: 220px;
+      margin: 0;
+      padding: 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-card);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 16px 40px rgb(0 0 0 / 50%);
+    }
+    #account-menu:popover-open {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      animation: arrive 150ms ease-out;
+    }
+    #account-menu p {
+      margin: 0;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+      font-weight: 700;
+    }
+    #account-menu button {
+      justify-content: flex-start;
+      padding: 0 12px;
+      border-color: transparent;
+      background: transparent;
+      color: var(--ink);
+    }
+    #account-menu button:hover {
+      background: var(--line);
     }
     main {
       display: flex;
@@ -175,24 +257,19 @@ import { AccountStore } from './features/account/account.store';
     footer a {
       color: var(--accent);
     }
-    @media (max-width: 600px) {
-      /* Icons alone keep the header on one line; the words stay for screen readers. */
-      .label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+    /* Narrower than the four labelled tabs need: they move to the bottom of the screen. */
+    @media (max-width: 800px) {
+      .bar {
+        gap: 8px;
       }
-      .who {
-        display: none;
+      nav {
+        position: fixed;
+        inset: auto 0 0 0;
+        justify-content: space-around;
+        gap: 0;
+        border-top: 1px solid var(--line);
+        background: var(--surface);
       }
-      .bar button {
-        width: 44px;
-        padding: 0;
-      }
-      /* Four tabs share the width, each with its icon over its word. */
       nav a {
         flex: 1;
         flex-direction: column;
@@ -200,25 +277,38 @@ import { AccountStore } from './features/account/account.store';
         gap: 2px;
         min-width: 0;
         min-height: 56px;
+        padding: 0;
+        border-radius: 0;
         font-size: 0.8125rem;
         text-align: center;
       }
-      nav {
-        gap: 0;
-        padding: 0;
-        order: 1;
-        position: sticky;
-        bottom: 0;
-        z-index: 2;
-        justify-content: space-around;
-        border-top: 1px solid var(--line);
-        background: var(--surface);
-      }
-      nav a {
-        border-bottom: 0;
-      }
+      nav a:hover,
       nav a.on {
-        color: var(--accent);
+        background: transparent;
+      }
+      /* The picker shows two letters; the whole list opens from them. */
+      .language {
+        width: 76px;
+        height: 44px;
+      }
+      .language select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        opacity: 0;
+      }
+      .language:focus-within {
+        outline: 2px solid var(--accent);
+      }
+      .language {
+        justify-content: center;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+      }
+      .code {
+        display: block;
+        padding-left: 24px;
+        text-transform: uppercase;
       }
     }
   `,

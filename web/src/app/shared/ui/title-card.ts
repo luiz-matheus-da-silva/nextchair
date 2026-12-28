@@ -10,7 +10,9 @@ import { RouterLink } from '@angular/router';
 import {
   LucideBookmark,
   LucideBookmarkCheck,
+  LucideFilm,
   LucideLoaderCircle,
+  LucideTv,
   LucideStar,
 } from '@lucide/angular';
 import { TitleSummary } from '../../core/api';
@@ -27,7 +29,9 @@ import { I18n } from '../../core/i18n';
     Poster,
     LucideBookmark,
     LucideBookmarkCheck,
+    LucideFilm,
     LucideLoaderCircle,
+    LucideTv,
     LucideStar,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +57,14 @@ import { I18n } from '../../core/i18n';
           <svg lucideBookmark [class.pop]="touched()" [size]="20"></svg>
         }
       </button>
+      <span class="badge" [class.series]="title().kind === 'series'">
+        @if (title().kind === 'movie') {
+          <svg lucideFilm [size]="14"></svg>
+        } @else {
+          <svg lucideTv [size]="14"></svg>
+        }
+        {{ t(title().kind) }}
+      </span>
       @if (title().stars; as stars) {
         <span class="stars">
           <svg lucideStar [size]="14"></svg> <span aria-hidden="true">{{ stars }}</span>
@@ -61,10 +73,11 @@ import { I18n } from '../../core/i18n';
       }
     </div>
     @if (caption()) {
-      <a class="name" [routerLink]="['/titles', title().id]">{{ title().name }}</a>
+      <a class="name" [routerLink]="['/titles', title().id]" [attr.title]="title().name">
+        {{ title().name }}
+      </a>
       <span class="meta">{{ title().year }}</span>
       <ul class="tags">
-        <li class="kind">{{ t(title().kind) }}</li>
         @for (genre of title().genres.slice(0, 2); track genre) {
           <li>{{ genreName(genre) }}</li>
         }
@@ -127,9 +140,28 @@ import { I18n } from '../../core/i18n';
     .save:disabled {
       opacity: 1;
     }
-    .stars {
+    .badge {
       position: absolute;
       top: 6px;
+      left: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      background: rgb(20 22 27 / 85%);
+      font-size: 0.75rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+    .badge.series {
+      border-color: var(--series);
+      color: var(--series);
+    }
+    .stars {
+      position: absolute;
+      top: 36px;
       left: 6px;
       display: flex;
       align-items: center;
@@ -144,7 +176,11 @@ import { I18n } from '../../core/i18n';
     .stars svg {
       fill: currentColor;
     }
+    /* One line each, so that the cards in a row line up. */
     .name {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
       margin-top: 8px;
       color: var(--ink);
       font-weight: 700;
@@ -170,10 +206,6 @@ import { I18n } from '../../core/i18n';
       color: var(--ink-muted);
       font-size: 0.75rem;
       line-height: 20px;
-    }
-    .tags .kind {
-      border-color: var(--line-strong);
-      color: var(--ink);
     }
     .meta,
     .reason {
