@@ -57,9 +57,12 @@ class Understand:
             day=self._date(said),
             at=time.fromisoformat(said.time) if said.time else None,
             time_of_day=said.time_of_day,
+            customer_name=said.customer_name,
+            choice=said.choice,
         )
         update: dict[str, Any] = {"request": request}
-        if said.intent is Intent.OTHER:
+        # A bare name or number may look unrelated, but answers our own question.
+        if said.intent is Intent.OTHER and not (said.customer_name or said.choice):
             update["messages"] = [AIMessage(OFF_TOPIC_REPLY)]  # FR-14
         return update
 

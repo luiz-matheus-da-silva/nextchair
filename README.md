@@ -4,7 +4,7 @@
 
 A conversational booking assistant for barbershops and salons. It remembers each customer, so "Friday afternoon, the usual" is enough.
 
-**Status:** booking rules and model client done. No chat yet.
+**Status:** the booking conversation works in tests. The terminal chat is next.
 
 ## What it will do
 
@@ -45,6 +45,7 @@ Copy `.env.example` to `.env` and set a password, then start PostgreSQL with `do
 ```
 uv run nextchair migrate
 uv run nextchair seed seed/shop.toml
+uv run nextchair demo seed/demo.toml   # optional: invented customers and appointments
 ```
 
 The integration tests start their own PostgreSQL, so they need Docker running.

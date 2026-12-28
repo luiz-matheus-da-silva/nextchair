@@ -68,6 +68,7 @@ One shop, several professionals, one time zone. Customers talk to the assistant 
 | FR-50 | M | Terminal chat client. |
 | FR-51 | S | HTTP API and a minimal web chat. |
 | FR-52 | M | Seed command for services, professionals and working hours. |
+| FR-54 | C | Demo command that loads sample customers, profiles and appointments through the same validation as the application. |
 | FR-53 | C | Owner view of the day's agenda. |
 
 ## 4. Acceptance criteria
@@ -132,6 +133,8 @@ slot extraction accuracy and writes without confirmation (target: zero). Results
 | Slot granularity? | 15 minutes. |
 | Shop time zone? | `America/Sao_Paulo`, configurable. |
 | "Any professional" requested? | Pick the earliest free one. |
+| What counts as a clear "yes"? | A short list such as "yes", "yes please" or "confirm". Anything else writes nothing. |
+| When are morning, afternoon and evening? | Before 12:00, 12:00 to 18:00, and from 18:00. |
 | How long is an offered slot held? | Not held; checked again on confirmation. |
 | How far to search for alternatives? | 14 days after the requested date. |
 | What is the "closest" alternative? | The smallest distance in time from the requested day and time. |

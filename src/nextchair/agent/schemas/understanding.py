@@ -46,8 +46,12 @@ class Understanding(BaseModel):
     month: int | None = None
     time: str | None = Field(default=None, description="Exact time as HH:MM, 24-hour clock")
     time_of_day: TimeOfDay | None = None
+    customer_name: str | None = None
+    choice: int | None = Field(default=None, description="Number of an offered time")
 
-    @field_validator("service", "professional", "weekday", "time", "day", mode="before")
+    @field_validator(
+        "service", "professional", "weekday", "time", "day", "customer_name", mode="before"
+    )
     @classmethod
     def _blank_is_missing(cls, value: object) -> object:
         # Small models often write "" or "null" for a field they should leave out.
@@ -55,11 +59,21 @@ class Understanding(BaseModel):
             return None
         return value
 
-    @field_validator("service", "professional")
+    @field_validator("service", "professional", "customer_name")
     @classmethod
     def _short_name(cls, value: str | None) -> str | None:
         if value is not None and len(value) > 80:
             raise ValueError("a name is short")
+        return value
+
+    @field_validator("choice")
+    @classmethod
+    def _offered_number(cls, value: int | None) -> int | None:
+        # A model may write 0 for "no choice".
+        if value == 0:
+            return None
+        if value is not None and not 1 <= value <= 3:
+            raise ValueError("at most three times are offered")
         return value
 
     @field_validator("time")
@@ -98,3 +112,9 @@ class CustomerRequest:
     day: date | None = None
     at: time | None = None
     time_of_day: TimeOfDay | None = None
+    customer_name: str | None = None
+    choice: int | None = None
+
+    def __post_init__(self) -> None:
+        # A checkpoint gives tuples back as lists.
+        object.__setattr__(self, "unknown_names", tuple(self.unknown_names))

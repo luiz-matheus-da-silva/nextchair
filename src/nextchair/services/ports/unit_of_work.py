@@ -6,11 +6,13 @@ from typing import Protocol, Self
 
 from nextchair.services.ports.appointments import AppointmentRepository
 from nextchair.services.ports.catalog import CatalogReader
+from nextchair.services.ports.customers import CustomerRepository
 
 
 class UnitOfWork(Protocol):
     appointments: AppointmentRepository
     catalog: CatalogReader
+    customers: CustomerRepository
 
     def __enter__(self) -> Self: ...
 

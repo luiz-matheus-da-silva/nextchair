@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from nextchair.domain.entities.appointment import Appointment, AppointmentStatus
 from nextchair.domain.entities.catalog import Professional, Service
+from nextchair.domain.entities.customer import TimeOfDay
 from nextchair.domain.errors import ValidationFailed
 from nextchair.domain.validation import require_aware
 from nextchair.domain.value_objects.ids import ProfessionalId
@@ -28,6 +29,13 @@ class TimeWindow:
     def __post_init__(self) -> None:
         if self.latest <= self.earliest:
             raise ValidationFailed("a time window must end after it starts")
+
+
+TIME_OF_DAY = {
+    TimeOfDay.MORNING: TimeWindow(time(0), time(12)),
+    TimeOfDay.AFTERNOON: TimeWindow(time(12), time(18)),
+    TimeOfDay.EVENING: TimeWindow(time(18), time(23, 59, 59)),
+}
 
 
 @dataclass(frozen=True, slots=True)

@@ -28,6 +28,8 @@ FIELDS = {
     "month": "1 to 12, only when day is calendar and the month was said",
     "time": "exact time as HH:MM on a 24-hour clock",
     "time_of_day": "morning, afternoon or evening, only when no exact time was said",
+    "customer_name": "the customer's own name, when they give it",
+    "choice": "1, 2 or 3 when they pick an offered time by its position",
 }
 
 RULES = [
@@ -96,7 +98,10 @@ _EXAMPLES: list[tuple[str, dict[str, Any]]] = [
         },
     ),
     ("do you offer hair colouring?", {"intent": "question", "service": "hair colouring"}),
-    ("call me Jordan", {"intent": "profile_update"}),
+    ("call me Jordan", {"intent": "profile_update", "customer_name": "Jordan"}),
+    ("Taylor Reed", {"intent": "profile_update", "customer_name": "Taylor Reed"}),
+    ("the second one", {"intent": "book", "choice": 2}),
+    ("I'll take the first", {"intent": "book", "choice": 1}),
     ("from now on I want $Q", {"intent": "profile_update", "professional": "$Q"}),
     ("forget that I like mornings", {"intent": "profile_update"}),
     ("what's the weather like?", {"intent": "other"}),

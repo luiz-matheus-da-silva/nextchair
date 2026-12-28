@@ -12,7 +12,7 @@ from sqlalchemy import (
     Time,
     Uuid,
 )
-from sqlalchemy.dialects.postgresql import TSTZRANGE
+from sqlalchemy.dialects.postgresql import ARRAY, TSTZRANGE
 
 metadata = MetaData()
 
@@ -51,7 +51,26 @@ working_hours = Table(
     Column("ends_at", Time),
 )
 
-customer = Table("customer", metadata, Column("id", Uuid, primary_key=True))
+customer = Table(
+    "customer",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("name", Text),
+    Column("created_at", DateTime(timezone=True)),
+)
+
+customer_profile = Table(
+    "customer_profile",
+    metadata,
+    Column("customer_id", Uuid, primary_key=True),
+    Column("usual_service_id", Uuid),
+    Column("preferred_professional_id", Uuid),
+    Column("preferred_days", ARRAY(SmallInteger)),
+    Column("preferred_time", Text),
+    Column("notes", Text),
+    Column("version", Integer),
+    Column("updated_at", DateTime(timezone=True)),
+)
 
 appointment = Table(
     "appointment",

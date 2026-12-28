@@ -8,13 +8,16 @@ from sqlalchemy import Engine
 
 from nextchair.data.repositories.appointments import SqlAppointmentRepository
 from nextchair.data.repositories.catalog import SqlCatalogReader
+from nextchair.data.repositories.customers import SqlCustomerRepository
 from nextchair.services.ports.appointments import AppointmentRepository
 from nextchair.services.ports.catalog import CatalogReader
+from nextchair.services.ports.customers import CustomerRepository
 
 
 class SqlUnitOfWork:
     appointments: AppointmentRepository
     catalog: CatalogReader
+    customers: CustomerRepository
 
     def __init__(self, engine: Engine, zone: ZoneInfo) -> None:
         self._engine = engine
@@ -25,6 +28,7 @@ class SqlUnitOfWork:
         self._transaction = self._connection.begin()
         self.appointments = SqlAppointmentRepository(self._connection, self._zone)
         self.catalog = SqlCatalogReader(self._connection)
+        self.customers = SqlCustomerRepository(self._connection)
         return self
 
     def __exit__(
