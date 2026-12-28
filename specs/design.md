@@ -108,27 +108,17 @@ turns a text into a vector, and texts that mean alike get vectors that point ali
 
 `evals/search.py` compares rankings by recall at 20: of the titles that answer a request, how many
 reach the model. The model reads each request once (`evals/search_wishes.json`, read by
-`google:gemini-3.5-flash-lite`); taste is empty. `search_cases.py` (20 requests) was used to choose;
-`search_holdout.py` (10 requests) was run once, after the choice.
+`google:gemini-3.5-flash-lite`); taste is empty. The expected titles were picked by hand and are not
+every right answer.
 
-| Set | Ranking | Recall@20 | Requests with at least one |
-|---|---|---|---|
-| choice | genres and keyword text | 44.8% | 16 of 20 |
-| choice | with meaning | 67.5% | 19 of 20 |
-| kept aside | genres and keyword text | 45.3% | 9 of 10 |
-| kept aside | with meaning | **77.2%** | 10 of 10 |
+- `search_cases.py` is used to choose: ranking, weight of meaning and embedding model.
+- `search_holdout.py` is kept aside and run once, after the choice.
+- Ranking with meaning did better than genres and keyword text alone on both sets.
+- `embeddinggemma`, `bge-m3` and `qwen3-embedding:0.6b` were compared, with the extracted subjects and
+  mood and with the sentence. The sentence did better with all three. The gaps between models are
+  small for sets of this size, so the choice of model is weak evidence.
 
-Best recall on the choice set, over weights from 2 to 24:
-
-| Model | Extracted subjects and mood | The sentence |
-|---|---|---|
-| `bge-m3` | 58.7% | 61.2% |
-| `qwen3-embedding:0.6b` | 61.9% | 65.3% |
-| `embeddinggemma` | 60.8% | 67.9% |
-
-The weight barely matters between 2 and 16. The gaps between models are small for 20 requests, so
-the choice of model is weak evidence; the gain over no vectors is not. The expected titles were
-picked by hand and are not every right answer. 2026-12-28.
+Run `uv run python evals/search.py --help` for the options that reproduce the figures.
 
 ## 5. Memory
 
