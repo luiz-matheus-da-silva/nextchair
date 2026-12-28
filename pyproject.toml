@@ -57,6 +57,7 @@ fail_under = 85
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
+    "langgraph-cli[inmem]>=0.5.2",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",

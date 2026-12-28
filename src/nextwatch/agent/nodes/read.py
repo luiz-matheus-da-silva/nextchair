@@ -22,7 +22,7 @@ WATCHLIST = {Command.WATCHLIST: "show", Command.WATCH_ADD: "add", Command.WATCH_
 
 class ReadShortcut:
     def __call__(self, state: ConversationState) -> dict[str, Any]:
-        text = normalized(str(state["messages"][-1].content))
+        text = normalized(state["messages"][-1].text)
         option = self._matching(text, state)
         return {"request": self._request(option) if option else None}
 

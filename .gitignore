@@ -34,3 +34,4 @@ Thumbs.db
 # Local tools and logs
 .claude/settings.local.json
 *.log
+.langgraph_api/

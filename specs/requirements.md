@@ -59,6 +59,7 @@ Priority: M (must), S (should), C (could).
 | FR-50 | M | Terminal chat client. |
 | FR-51 | M | HTTP API and web chat. The server sends the options; the web shows them as buttons. |
 | FR-52 | M | Seed command that loads the catalogue from a file in the repository. |
+| FR-53 | C | The conversation graph can be run and inspected in LangGraph Studio during development. |
 
 ## Acceptance criteria
 

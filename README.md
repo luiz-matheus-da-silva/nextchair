@@ -55,6 +55,15 @@ There is no login: an account is a name and a random ID. Whoever has the ID can 
 the API listens on this computer only. It is an educational project, not ready for the internet. Your
 messages are sent to the model provider you choose.
 
+## See the graph
+
+```
+uv run langgraph dev
+```
+
+This opens LangGraph Studio, which needs a free LangSmith account to sign in. Set
+`LANGSMITH_TRACING=false` to keep runs from being uploaded. Studio uses one fixed developer account.
+
 ## Check it
 
 ```

@@ -2,15 +2,18 @@
 
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from typing import Any
 
 import uvicorn
 from fastapi import FastAPI
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy import Engine, create_engine
 
 from nextwatch.agent.conversation import Conversation
 from nextwatch.agent.graph.builder import Nodes, build_graph
 from nextwatch.agent.graph.serialization import state_serializer
+from nextwatch.agent.graph.state import Session
 from nextwatch.agent.llm.client import FallbackModelClient
 from nextwatch.agent.llm.factory import build_structured_model
 from nextwatch.agent.nodes.context import App
@@ -27,6 +30,7 @@ from nextwatch.data import migrate
 from nextwatch.data.checkpoints import create_checkpoint_tables, open_checkpointer
 from nextwatch.data.unit_of_work import SqlUnitOfWork
 from nextwatch.domain.entities.title import Title
+from nextwatch.domain.value_objects.ids import UserId
 from nextwatch.services.ports.clock import Clock, SystemClock
 from nextwatch.services.use_cases.library import Library
 from nextwatch.services.use_cases.memory import Memory
@@ -62,8 +66,13 @@ def build_services(
 
     library = Library(unit_of_work)
     memory = Memory(unit_of_work, clock)
-    app = App(library=library, memory=memory, model=model)
-    nodes = Nodes(
+    nodes = _nodes(App(library=library, memory=memory, model=model))
+    chat = Conversation(build_graph(nodes, checkpointer), clock)
+    return Services(chat=chat, library=library, memory=memory)
+
+
+def _nodes(app: App) -> Nodes:
+    return Nodes(
         read=ReadShortcut(),
         understand=Understand(app),
         save_taste=SaveTaste(app),
@@ -74,8 +83,20 @@ def build_services(
         undo=Undo(app),
         welcome=Welcome(),
     )
-    chat = Conversation(build_graph(nodes, checkpointer), clock)
-    return Services(chat=chat, library=library, memory=memory)
+
+
+def studio_graph(settings: Settings, user_id: UserId) -> CompiledStateGraph[Any, Any, Any, Any]:
+    """The same graph for LangGraph Studio (FR-53), whose server stores the history itself."""
+    engine = create_engine(settings.database_url.get_secret_value())
+
+    def unit_of_work() -> SqlUnitOfWork:
+        return SqlUnitOfWork(engine)
+
+    library = Library(unit_of_work)
+    memory = Memory(unit_of_work, SystemClock())
+    memory.register(user_id, "Studio")
+    app = App(library=library, memory=memory, model=model_client(settings))
+    return build_graph(_nodes(app), None, default_session=Session(user_id=user_id))
 
 
 @contextmanager

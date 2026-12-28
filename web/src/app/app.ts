@@ -1,16 +1,16 @@
-import { LucideCheck, LucideClapperboard, LucideCopy, LucideLogOut } from '@lucide/angular';
+import { LucideCheck, LucideCopy, LucideLogOut } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AccountStore } from './features/account/account.store';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, LucideCheck, LucideClapperboard, LucideCopy, LucideLogOut],
+  imports: [RouterOutlet, LucideCheck, LucideCopy, LucideLogOut],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header>
       <div class="bar">
-        <span class="brand"><svg lucideClapperboard [size]="24"></svg> NextWatch</span>
+        <span class="brand"><img src="logo.svg" alt="" width="33" height="32" />NextWatch</span>
         @if (accounts.account(); as account) {
           <span class="who">{{ account.name }}</span>
           <button type="button" class="quiet" (click)="copy(account.id)">
@@ -64,8 +64,9 @@ import { AccountStore } from './features/account/account.store';
       display: flex;
       align-items: center;
       gap: 8px;
+      font-size: 1.25rem;
       font-weight: 700;
-      color: var(--accent);
+      color: var(--ink);
     }
     main {
       display: flex;

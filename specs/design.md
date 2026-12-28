@@ -130,3 +130,10 @@ ports; `services` and `agent` depend on ports. Not an interface for every class.
 Front end: feature folders, standalone `OnPush` components, only stores call the API.
 
 Folders group files by role; tests mirror them. Comment why, not what, citing requirement IDs.
+
+## 10. Visual identity
+
+The symbol is a speech bubble with a play triangle cut out: ask, and press play. It is
+`web/public/logo.svg`; the tab icon is the same symbol on `--paper`. Its colours are `--accent` and
+`--paper`. The wordmark is "NextWatch", one word, in Source Sans 3 Bold and `--ink`, to the right
+of the symbol.
