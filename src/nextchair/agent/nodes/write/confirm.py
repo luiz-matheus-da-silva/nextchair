@@ -1,6 +1,5 @@
 """Waits for the customer's answer. Code, not the model, decides what counts as "yes"."""
 
-import re
 from typing import Any, Literal
 
 from langchain_core.messages import AIMessage, HumanMessage
@@ -8,11 +7,9 @@ from langgraph.types import Command, interrupt
 
 from nextchair.agent.graph.state import ConversationState
 from nextchair.agent.nodes.context import Shop
+from nextchair.agent.phrases import NO, YES, normalized
 from nextchair.agent.replies import ANSWER_YES_OR_NO, NOT_BOOKED, NOT_CHANGED
 from nextchair.agent.schemas.booking import Action
-
-YES = {"yes", "y", "yes please", "yeah", "yep", "confirm", "yes book it", "yes confirm"}
-NO = {"no", "n", "no thanks", "nope", "no thank you"}
 
 Next = Literal["commit_book", "commit_reschedule", "commit_cancel", "understand", "__end__"]
 COMMITS: dict[Action, Next] = {
@@ -20,10 +17,6 @@ COMMITS: dict[Action, Next] = {
     Action.RESCHEDULE: "commit_reschedule",
     Action.CANCEL: "commit_cancel",
 }
-
-
-def normalized(text: str) -> str:
-    return " ".join(re.sub(r"[^a-z ]", " ", text.casefold()).split())
 
 
 class Confirm:

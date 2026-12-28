@@ -54,7 +54,7 @@ def test_a_pending_confirmation_survives_a_restart(processes: Processes) -> None
         pending = chat.conversation.pending(chat.customer, "thread")
         assert pending and "Book it?" in pending
         assert "Booked" in chat.send("yes")
-        chat.send("yes", says(intent=Intent.OTHER))
+        chat.send("yes")
         assert chat.rows() == [("booked", "08 14:00")]
 
 
@@ -118,7 +118,7 @@ def test_another_customer_does_not_resume_it(processes: Processes) -> None:
     processes.customer = None
     for chat in processes.start():
         assert chat.conversation.pending(chat.customer, "thread") is None
-        chat.send("yes", says(intent=Intent.OTHER))
+        chat.send("yes")
         assert chat.rows() == []
 
 

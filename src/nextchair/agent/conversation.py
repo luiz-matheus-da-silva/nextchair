@@ -10,7 +10,7 @@ from langgraph.types import Command, StateSnapshot
 from nextchair.agent.errors import ModelUnavailable
 from nextchair.agent.expiry import has_expired, is_unfinished
 from nextchair.agent.graph.state import ConversationState, Session
-from nextchair.agent.nodes.write.confirm import NO, YES, normalized
+from nextchair.agent.phrases import NO, YES, normalized
 from nextchair.agent.replies import EXPIRED
 from nextchair.domain.value_objects.ids import CustomerId
 from nextchair.services.ports.clock import Clock

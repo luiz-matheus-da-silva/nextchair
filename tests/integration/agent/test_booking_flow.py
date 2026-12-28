@@ -181,7 +181,7 @@ def test_another_customer_cannot_confirm_my_booking(chat: Chat) -> None:
     chat.reach_confirmation()
     chat.customer = CustomerId(uuid4())
 
-    chat.send("yes", says(intent=Intent.OTHER))
+    chat.send("yes")
 
     assert chat.rows() == []
 

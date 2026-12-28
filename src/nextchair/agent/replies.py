@@ -34,6 +34,7 @@ NO_INFORMATION = (
     "our team and opening hours."
 )
 DID_NOT_UNDERSTAND = "Sorry, I did not get that."
+SAID = "This is what I said:\n"
 EXAMPLES = 'For example, say "Friday", "tomorrow at 3pm" or "the first one".'
 
 
@@ -103,6 +104,10 @@ class Replies:
 
     def cancelled(self, offer: Offer, service_id: ServiceId) -> str:
         return f"Cancelled: {self._summary(offer, service_id)}."
+
+    def limit_reached(self, appointments: Sequence[Appointment]) -> str:
+        listed = self.appointments(appointments, LIMIT_REACHED)
+        return f"{listed}\nYou can move or cancel one of them."
 
     def appointments(self, appointments: Sequence[Appointment], intro: str) -> str:
         lines = [

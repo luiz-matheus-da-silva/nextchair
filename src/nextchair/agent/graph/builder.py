@@ -15,9 +15,11 @@ from nextchair.agent.nodes.gather.find_slots import FindSlots
 from nextchair.agent.nodes.gather.select_appointment import SelectAppointment
 from nextchair.agent.nodes.info.answer import Answer
 from nextchair.agent.nodes.info.list_appointments import ListAppointments
+from nextchair.agent.nodes.info.repeat import Repeat
 from nextchair.agent.nodes.understand import Understand
 from nextchair.agent.nodes.write.commit import CommitBooking, CommitCancel, CommitReschedule
-from nextchair.agent.nodes.write.confirm import NO, Confirm, normalized
+from nextchair.agent.nodes.write.confirm import Confirm
+from nextchair.agent.phrases import NO, normalized
 from nextchair.agent.replies import DID_NOT_UNDERSTAND, DROPPED, EXAMPLES, NOT_YET, OTHER_TIME
 
 
@@ -29,6 +31,7 @@ class Nodes:
     select: SelectAppointment
     answer: Answer
     list_appointments: ListAppointments
+    repeat: Repeat
     confirm: Confirm
     book: CommitBooking
     reschedule: CommitReschedule
@@ -70,6 +73,7 @@ def build_graph(
     graph.add_node("select_appointment", nodes.select)
     graph.add_node("answer", nodes.answer)
     graph.add_node("list_appointments", nodes.list_appointments)
+    graph.add_node("repeat", nodes.repeat)
     graph.add_node("confirm", nodes.confirm)
     graph.add_node("commit_book", nodes.book)
     graph.add_node("commit_reschedule", nodes.reschedule)
@@ -92,6 +96,7 @@ def build_graph(
             "new_booking",
             "not_yet",
             "fallback",
+            "repeat",
             "confirm",
             END,
         ],
@@ -114,6 +119,7 @@ def build_graph(
         "commit_cancel",
         "drop_draft",
         "fallback",
+        "repeat",
     ):
         graph.add_edge(last, END)
     return graph.compile(checkpointer=checkpointer)

@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from langchain_core.messages import AIMessage, SystemMessage
 
 from nextchair.agent.graph.state import ConversationState
+from nextchair.agent.phrases import CLARIFY, NO, YES, normalized
 from nextchair.agent.ports.model import ModelClient
 from nextchair.agent.prompts.understand import build_system_prompt
 from nextchair.agent.schemas.understanding import CustomerRequest, Intent, Understanding
@@ -33,6 +34,12 @@ class Understand:
         self._zone = zone
 
     def __call__(self, state: ConversationState) -> dict[str, Any]:
+        words = normalized(str(state["messages"][-1].content))
+        if words in CLARIFY:
+            return {"request": CustomerRequest(intent=Intent.OTHER, bare="clarify")}
+        if words in YES | NO:
+            # A waiting confirmation reads these itself, so here nothing was asked.
+            return {"request": CustomerRequest(intent=Intent.OTHER, bare="yes_no")}
         catalog = self._catalog()
         services = {s.name.casefold(): s for s in catalog.services if s.active}
         professionals = {p.name.casefold(): p for p in catalog.professionals if p.active}

@@ -118,6 +118,8 @@ class CustomerRequest:
     customer_name: str | None = None
     choice: int | None = None
     topic: str | None = None
+    # Set by code, without a model, for a reply that only answers us.
+    bare: Literal["clarify", "yes_no"] | None = None
 
     def __post_init__(self) -> None:
         # A checkpoint gives tuples back as lists.

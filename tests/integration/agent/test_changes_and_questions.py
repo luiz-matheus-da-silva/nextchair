@@ -244,7 +244,7 @@ def test_changing_only_the_professional_keeps_the_time(chat: Chat) -> None:
 def test_no_to_the_offered_times(chat: Chat) -> None:
     chat.send("sunday", says(service="Haircut", day="weekday", weekday="sunday"))
 
-    assert "another day or time" in chat.send("no", says(intent=Intent.OTHER))
+    assert "another day or time" in chat.send("no")
 
 
 def test_another_customer_cannot_see_or_change_appointments(chat: Chat) -> None:
@@ -255,3 +255,85 @@ def test_another_customer_cannot_see_or_change_appointments(chat: Chat) -> None:
     assert "no upcoming" in chat.send("show Ana's bookings", LIST)
     assert "no upcoming" in chat.send("cancel Ana's haircut", CANCEL)
     assert chat.rows() == [("booked", "08 14:00")]
+
+
+def reach_limit(chat: Chat) -> str:
+    for clock in ("09:00", "10:00", "11:00"):
+        book(chat, clock)
+    return chat.send("another", says(service="Haircut"))
+
+
+def test_limit_shows_what_can_be_moved_or_cancelled(chat: Chat) -> None:
+    """FR-36, FR-55."""
+    reply = reach_limit(chat)
+
+    assert "Friday 08 January at 10:00" in reply
+    assert "move or cancel" in reply
+
+
+def test_an_appointment_can_be_picked_from_the_limit_message(chat: Chat) -> None:
+    reach_limit(chat)
+
+    assert "at 10:00" in chat.send("cancel the second", says(intent=Intent.CANCEL, choice=2))
+
+
+def test_limit_said_twice_is_not_called_a_misunderstanding(chat: Chat) -> None:
+    reach_limit(chat)
+
+    assert "Sorry" not in chat.send("another", says(service="Haircut"))
+
+
+@pytest.mark.parametrize("message", ["what?", "why?"])
+def test_asking_what_repeats_the_last_answer(chat: Chat, message: str) -> None:
+    reach_limit(chat)
+
+    reply = chat.send(message)
+
+    assert "maximum" in reply
+    assert "only help" not in reply
+
+
+def test_repeating_twice_does_not_pile_up(chat: Chat) -> None:
+    chat.send("a haircut", says(service="Haircut"))
+    chat.send("what?")
+
+    reply = chat.send("huh?")
+
+    assert reply.count("I said") == 1
+    assert "Which day" in reply
+    # The booking carries on where it was.
+    assert "name" in chat.send("tomorrow at 2pm", says(day="tomorrow", time="14:00"))
+
+
+def test_asking_what_at_the_confirmation_asks_again(chat: Chat) -> None:
+    chat.reach_confirmation()
+
+    assert "Book it?" in chat.send("what?")
+    assert chat.rows() == []
+
+
+def test_asking_what_before_anything_was_said(chat: Chat) -> None:
+    assert "for example" in chat.send("what?").casefold()
+
+
+@pytest.mark.parametrize("word", ["yes", "no"])
+def test_a_bare_answer_to_nothing_is_not_guessed_at(chat: Chat, word: str) -> None:
+    """No model call: a model reads old details into it (FR-55)."""
+    book(chat)
+
+    reply = chat.send(word)
+
+    assert "Please confirm" not in reply
+    assert "Cancel your" not in reply
+    assert chat.rows() == [("booked", "08 14:00")]
+
+
+def test_pointing_at_an_appointment_while_booking(chat: Chat) -> None:
+    book(chat, "09:00")
+    book(chat, "15:00")
+    chat.send("a haircut", says(service="Haircut"))
+
+    reply = chat.send("cancel the second one", says(intent=Intent.CANCEL, choice=2))
+
+    assert "Which one?" in reply
+    assert "Cancel your" in chat.send("the second", says(choice=2))

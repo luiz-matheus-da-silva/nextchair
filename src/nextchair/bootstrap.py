@@ -18,6 +18,7 @@ from nextchair.agent.nodes.gather.find_slots import FindSlots
 from nextchair.agent.nodes.gather.select_appointment import SelectAppointment
 from nextchair.agent.nodes.info.answer import Answer
 from nextchair.agent.nodes.info.list_appointments import ListAppointments
+from nextchair.agent.nodes.info.repeat import Repeat
 from nextchair.agent.nodes.understand import Understand
 from nextchair.agent.nodes.write.commit import CommitBooking, CommitCancel, CommitReschedule
 from nextchair.agent.nodes.write.confirm import Confirm
@@ -74,6 +75,7 @@ def build_conversation(
         select=SelectAppointment(shop),
         answer=Answer(shop),
         list_appointments=ListAppointments(shop),
+        repeat=Repeat(),
         confirm=Confirm(shop),
         book=CommitBooking(shop, BookAppointment(unit_of_work, clock, zone)),
         reschedule=CommitReschedule(shop, RescheduleAppointment(unit_of_work, clock, zone)),

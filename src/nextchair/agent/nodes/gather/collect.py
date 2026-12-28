@@ -13,7 +13,6 @@ from nextchair.agent.replies import (
     ASK_NEW_TIME,
     DID_NOT_UNDERSTAND,
     EXAMPLES,
-    LIMIT_REACHED,
     SHOP_NOT_READY,
     Replies,
 )
@@ -53,8 +52,16 @@ class CollectDetails:
             p.active for p in catalog.professionals
         ):
             return ask(SHOP_NOT_READY, None)
-        if draft.action is Action.BOOK and len(self._shop.upcoming(customer_id)) >= MAX_UPCOMING:
-            return ask(LIMIT_REACHED, None)  # FR-36, said before asking to confirm
+        upcoming = self._shop.upcoming(customer_id)
+        if draft.action is Action.BOOK and len(upcoming) >= MAX_UPCOMING:
+            # Said before asking to confirm (FR-36), with a way forward (FR-55). The listed
+            # order is kept, so that "cancel the second one" works next.
+            return update | {
+                "draft": None,
+                "last_question": None,
+                "choices": tuple(a.id for a in upcoming),
+                "messages": [AIMessage(replies.limit_reached(upcoming))],
+            }
         if request.unknown_names:
             return ask(replies.unknown(request.unknown_names), draft)  # AC-08
         if draft.service_id is None:

@@ -13,6 +13,10 @@ def after_understand(state: ConversationState) -> str:
     picking = bool(draft and draft.action is not Action.BOOK and not draft.appointment_id)
     pending = bool(state.get("ready") and state.get("proposal"))
 
+    if request.bare:
+        if pending:
+            return "confirm"
+        return "repeat" if request.bare == "clarify" else "fallback"
     # Nothing understood: repeat what is waiting for an answer, or say so (FR-55).
     if request.intent is Intent.OTHER and not (request.customer_name or request.choice):
         if pending:
@@ -30,7 +34,10 @@ def after_understand(state: ConversationState) -> str:
         return "answer"
     if request.intent is Intent.CANCEL:
         # "never mind" while booking drops the draft; nothing exists to cancel.
-        return "drop_draft" if draft and draft.action is Action.BOOK else "select_appointment"
+        # Pointing at one ("the second", "friday") means an appointment, not the draft.
+        booking = bool(draft and draft.action is Action.BOOK)
+        pointing = bool(request.choice or request.day)
+        return "drop_draft" if booking and not pointing else "select_appointment"
     if request.intent is Intent.RESCHEDULE:
         # Nothing is booked yet, so "move it to 4pm" changes the draft (FR-15). Small models
         # often call this a reschedule.
