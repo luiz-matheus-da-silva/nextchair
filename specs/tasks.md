@@ -51,7 +51,7 @@ One at a time. Write the test from the requirement, then the code.
 - [x] T82 Home with rows (FR-72)
 - [x] T83 Browse and title pages (FR-74)
 - [x] T84 Poster cards in the chat (FR-73)
-- [x] T85 Check at phone and desktop widths, keyboard and contrast (FR-75)
+- [ ] T85 Check at phone and desktop widths, keyboard and contrast (FR-75)
 
 ## M9 Languages (proposed)
 - [ ] T90 Language on the account and in the session (FR-80)
